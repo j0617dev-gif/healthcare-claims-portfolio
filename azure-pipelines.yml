@@ -1,0 +1,152 @@
+# Azure DevOps pipeline: build everything and run every automated test suite on
+# each push to main and each pull request into main. The run fails if any build,
+# test or accessibility check fails.
+#
+#   1. .NET build (warnings are errors)
+#   2. Database smoke tests        tests/database/smoke-tests.sql
+#   3. API tests                   tests/api/Run-ApiTests.ps1, connected as a login
+#                                  that is only a member of the claims_api role
+#   4. Angular build and unit tests
+#   5. Browser tests               tests/e2e/Run-E2eTests.ps1: Playwright with
+#                                  axe-core WCAG 2.1 A/AA checks, keyboard tests
+#                                  and the biller workflows
+#
+# SQL Server runs in a throwaway container with a password generated for the run,
+# so the pipeline needs no stored secrets. SSIS packages and SSRS reports need
+# Windows tools (DTExec, Visual Studio, a report server) and are not part of this
+# pipeline; see docs/ETL.md and docs/REPORTING.md for how they were checked.
+
+trigger:
+  branches:
+    include: [main]
+
+pr:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-24.04
+
+variables:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  NG_CLI_ANALYTICS: 'false'
+  CI: 'true'
+  SqlServer: 'localhost,1433'
+
+steps:
+  - checkout: self
+
+  - task: UseDotNet@2
+    displayName: Use .NET 10 SDK
+    inputs:
+      packageType: sdk
+      version: 10.0.x
+
+  - task: NodeTool@0
+    displayName: Use Node.js 24
+    inputs:
+      versionSpec: 24.x
+
+  # ---- SQL Server ------------------------------------------------------------------
+  # go-sqlcmd from its GitHub release: Microsoft's Ubuntu 24.04 package feed does
+  # not carry the sqlcmd package.
+  - bash: |
+      set -euo pipefail
+      version=v1.11.0
+      mkdir -p "$HOME/.local/bin"
+      curl -sSL "https://github.com/microsoft/go-sqlcmd/releases/download/$version/sqlcmd-linux-amd64.tar.bz2" \
+        | tar -xj -C "$HOME/.local/bin" sqlcmd
+      echo "##vso[task.prependpath]$HOME/.local/bin"
+      "$HOME/.local/bin/sqlcmd" --version
+    displayName: Install sqlcmd
+
+  - bash: |
+      set -euo pipefail
+      # A password for this run only, kept out of the log.
+      password="$(openssl rand -base64 32 | tr -dc 'A-Za-z0-9' | head -c 24)Aa1!"
+      echo "##vso[task.setvariable variable=SqlPassword;issecret=true]$password"
+      docker run -d --name ci-sql -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=$password" -p 1433:1433 \
+        mcr.microsoft.com/mssql/server:2022-latest
+      export SQLCMDPASSWORD="$password"
+      for i in $(seq 1 60); do
+        if sqlcmd -S "$(SqlServer)" -U sa -C -Q "SELECT @@VERSION" >/dev/null 2>&1; then
+          sqlcmd -S "$(SqlServer)" -U sa -C -h -1 -Q "SET NOCOUNT ON; SELECT @@VERSION"
+          exit 0
+        fi
+        sleep 2
+      done
+      echo "SQL Server did not start."; docker logs ci-sql; exit 1
+    displayName: Start SQL Server 2022 container
+
+  # ---- 1. .NET build ------------------------------------------------------------------
+  - script: dotnet build HealthcareClaims.slnx --configuration Release
+    displayName: Build API and tests
+
+  # ---- 2. Database smoke tests --------------------------------------------------------
+  - pwsh: |
+      ./database/deploy.ps1 -ServerInstance '$(SqlServer)' -SqlUser sa -Database HealthcareClaims_SmokeTest `
+        -Recreate -ClaimCount 5000 -PatientCount 2000 -ProviderCount 50
+      if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      sqlcmd -S '$(SqlServer)' -U sa -C -I -b -d HealthcareClaims_SmokeTest -i tests/database/smoke-tests.sql
+      exit $LASTEXITCODE
+    displayName: Database smoke tests
+    env:
+      SQLCMDPASSWORD: $(SqlPassword)
+
+  # ---- 3. API tests -------------------------------------------------------------------
+  - pwsh: ./tests/api/Run-ApiTests.ps1 -ServerInstance '$(SqlServer)' -SqlUser sa -LeastPrivilegeLogin -ResultsDirectory '$(Agent.TempDirectory)/api-results'
+    displayName: API tests (least-privilege login)
+    condition: succeededOrFailed()
+    env:
+      SQLCMDPASSWORD: $(SqlPassword)
+
+  - task: PublishTestResults@2
+    displayName: Publish API test results
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: VSTest
+      testResultsFiles: '$(Agent.TempDirectory)/api-results/*.trx'
+      testRunTitle: API tests
+      failTaskOnMissingResultsFile: false
+
+  # ---- 4. Angular ----------------------------------------------------------------------
+  - script: |
+      npm ci
+      npx ng build
+      npx ng test --watch=false
+    workingDirectory: frontend
+    displayName: Angular build and unit tests
+    condition: succeededOrFailed()
+
+  # ---- 5. Browser tests ---------------------------------------------------------------
+  - script: |
+      npm ci
+      npx playwright install --with-deps chromium
+    workingDirectory: tests/e2e
+    displayName: Install Playwright and Chromium
+    condition: succeededOrFailed()
+
+  - pwsh: ./tests/e2e/Run-E2eTests.ps1 -ServerInstance '$(SqlServer)' -SqlUser sa
+    displayName: Browser and accessibility tests
+    condition: succeededOrFailed()
+    env:
+      SQLCMDPASSWORD: $(SqlPassword)
+
+  - task: PublishTestResults@2
+    displayName: Publish browser test results
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: JUnit
+      testResultsFiles: tests/e2e/results/junit.xml
+      testRunTitle: Browser and accessibility tests
+      failTaskOnMissingResultsFile: false
+
+  - publish: tests/e2e/playwright-report
+    artifact: playwright-report
+    displayName: Keep the Playwright report
+    condition: failed()
+
+  - bash: docker rm -f ci-sql || true
+    displayName: Remove SQL Server container
+    condition: always()
