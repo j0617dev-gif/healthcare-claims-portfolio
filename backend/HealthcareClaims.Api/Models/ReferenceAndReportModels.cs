@@ -41,11 +41,20 @@ public sealed record AdjustmentReason
     public bool IsDenial { get; init; }
 }
 
+/// <summary>A status change a user may make by hand (payments set Paid and PartiallyPaid).</summary>
+public sealed record StatusTransition
+{
+    public string FromStatusCode { get; init; } = "";
+    public string ToStatusCode { get; init; } = "";
+    public string ToStatusName { get; init; } = "";
+}
+
 public sealed record Lookups(
     IReadOnlyList<Payer> Payers,
     IReadOnlyList<Provider> Providers,
     IReadOnlyList<ClaimStatus> Statuses,
-    IReadOnlyList<AdjustmentReason> AdjustmentReasons);
+    IReadOnlyList<AdjustmentReason> AdjustmentReasons,
+    IReadOnlyList<StatusTransition> StatusTransitions);
 
 public sealed record PatientMatch
 {

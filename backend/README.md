@@ -31,7 +31,7 @@ the `ClaimsViewer` or `ClaimsBiller` role; **Biller** means `ClaimsBiller` only.
 | `GET /api/reports/aging` | Viewer | `usp_Report_ClaimAging` |
 | `GET /api/reports/revenue`, `/revenue/by-payer` | Viewer | `usp_Report_MonthlyRevenue` |
 | `GET /api/reports/denials`, `/denials/by-reason` | Viewer | `usp_Report_DenialAnalysis` |
-| `GET /api/lookups` | Viewer | `usp_Lookups_GetAll` (4 result sets) |
+| `GET /api/lookups` | Viewer | `usp_Lookups_GetAll` (4 result sets), `usp_Lookups_GetStatusTransitions` |
 | `GET /api/patients?search=` | Viewer | `usp_Patients_Search` |
 | `GET /api/imports`, `/api/imports/{id}` | Viewer | `usp_ImportLogs_Search`, `usp_ImportLog_GetDetails` |
 | `GET /health` | anonymous | `SELECT 1` |
@@ -61,8 +61,12 @@ In Development the OpenAPI document is at `/openapi/v1.json` and Swagger UI at
 - **Secure by default.** A fallback authorization policy requires a signed-in
   user everywhere, so a new endpoint cannot be left open by mistake. Even unknown
   URLs answer 401 to anonymous callers.
+- **Timestamps go out as UTC.** The database stores them in UTC, but SqlClient
+  reads `datetime2` without a time zone, and serialized as is a browser would
+  read "2026-12-10T19:15:52" as local time. `Infrastructure/UtcDateTimeConverter.cs`
+  writes every `DateTime` with a "Z". Business dates are `DateOnly` and unaffected.
 - **Least-privilege database access.** The API needs only the `claims_api`
-  role: `EXECUTE` on its 14 procedures and on the claim-line table type, with no
+  role: `EXECUTE` on its 15 procedures and on the claim-line table type, with no
   table access (`database/security/010_roles_and_permissions.sql`).
   `usp_Claims_Search` builds dynamic SQL, which would otherwise need `SELECT` on
   the tables, so it runs `WITH EXECUTE AS OWNER`; its header explains why that is
@@ -128,7 +132,7 @@ The API runs in memory with its real configuration, middleware and procedures.
 
 | Group | What it covers | Database |
 |---|---|---|
-| Unit | error mapping, payer-list helper, `DateOnly` handler, request validation rules, token contents, startup refusals (demo sign-in outside Development, missing or short signing key) | no |
+| Unit | error mapping, payer-list helper, `DateOnly` handler, UTC timestamp converter, request validation rules, token contents, startup refusals (demo sign-in outside Development, missing or short signing key) | no |
 | HTTP | 401 without a token or with a forged one, 403 for the wrong role, 400 problem details for malformed requests, CORS, demo sign-in, OpenAPI document, Swagger UI | no. The connection string points at a closed port, so an accidental query would fail. |
 | Database (`Category=Database`) | search paging and sorting, claim detail, create, payments (partial, full, duplicate, overpayment, closed claim), status changes (row version conflict, disallowed transition, missing denial reason), procedure messages passed through as 400/404/409, every report endpoint, lookups, patient search, import history, `/health` | a disposable database |
 
@@ -148,14 +152,16 @@ Database tests fail, rather than skip, when `HEALTHCARECLAIMS_TEST_CONNECTION`
 is not set. They also refuse a database whose name does not contain `Test`,
 because they change data.
 
-Results on the development machine on 2026-12-10, 91 tests (66 without a
-database, 25 with one):
+Results on 2026-12-10, 95 tests (69 without a database, 26 with one):
 
 | Run | Result |
 |---|---|
-| `Run-ApiTests.ps1`, SQL Server 2022 RTM (16.0.1000.6), Windows authentication | 91 passed |
-| `Run-ApiTests.ps1 -SqlUser sa`, SQL Server 2022 CU28 container | 91 passed |
-| `Run-ApiTests.ps1 -SqlUser sa -LeastPrivilegeLogin`, same container | 91 passed |
+| `Run-ApiTests.ps1` on Windows 11, SQL Server 2022 RTM (16.0.1000.6), Windows authentication | 95 passed |
+| `Run-ApiTests.ps1 -SqlUser sa -LeastPrivilegeLogin` on Linux (the `mcr.microsoft.com/dotnet/sdk:10.0` container: Ubuntu 24.04, PowerShell 7.6, go-sqlcmd 1.11) against SQL Server 2022 CU28 in a container | 95 passed |
+
+Earlier the same day, before the UTC converter and its 4 tests were added, 91
+tests passed on Windows against both servers, with Windows authentication, as
+`sa`, and with `-LeastPrivilegeLogin`.
 
 The first least-privilege run failed 12 tests. Every failure was a permission
 error from the dynamic SQL in `usp_Claims_Search`, which led to the

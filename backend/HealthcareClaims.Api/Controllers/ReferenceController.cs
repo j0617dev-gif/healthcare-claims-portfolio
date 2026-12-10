@@ -13,7 +13,7 @@ namespace HealthcareClaims.Api.Controllers;
 [Authorize(Policy = Policies.CanRead)]
 public sealed class ReferenceController(ReportingRepository reporting) : ControllerBase
 {
-    /// <summary>Payers, providers, claim statuses and adjustment reason codes, for drop-down lists.</summary>
+    /// <summary>Payers, providers, claim statuses, adjustment reason codes and the status changes allowed by hand, for drop-down lists.</summary>
     [HttpGet("lookups")]
     public async Task<Lookups> GetLookups(CancellationToken cancellationToken) =>
         await reporting.GetLookupsAsync(cancellationToken);

@@ -14,13 +14,24 @@ public sealed class ReportingRepository(SqlConnectionFactory connections)
     public async Task<Lookups> GetLookupsAsync(CancellationToken cancellationToken)
     {
         await using var connection = connections.Create();
-        using var results = await connection.QueryMultipleAsync(
-            Command("dbo.usp_Lookups_GetAll", new { }, cancellationToken));
-        return new Lookups(
-            (await results.ReadAsync<Payer>()).AsList(),
-            (await results.ReadAsync<Provider>()).AsList(),
-            (await results.ReadAsync<ClaimStatus>()).AsList(),
-            (await results.ReadAsync<AdjustmentReason>()).AsList());
+        List<Payer> payers;
+        List<Provider> providers;
+        List<ClaimStatus> statuses;
+        List<AdjustmentReason> reasons;
+        using (var results = await connection.QueryMultipleAsync(
+                   Command("dbo.usp_Lookups_GetAll", new { }, cancellationToken)))
+        {
+            payers = (await results.ReadAsync<Payer>()).AsList();
+            providers = (await results.ReadAsync<Provider>()).AsList();
+            statuses = (await results.ReadAsync<ClaimStatus>()).AsList();
+            reasons = (await results.ReadAsync<AdjustmentReason>()).AsList();
+        }
+
+        // Second call on the same connection, after the first reader is closed.
+        var transitions = await connection.QueryAsync<StatusTransition>(
+            Command("dbo.usp_Lookups_GetStatusTransitions", new { }, cancellationToken));
+
+        return new Lookups(payers, providers, statuses, reasons, transitions.AsList());
     }
 
     public async Task<IReadOnlyList<PatientMatch>> SearchPatientsAsync(string searchText, int maxRows, CancellationToken cancellationToken)

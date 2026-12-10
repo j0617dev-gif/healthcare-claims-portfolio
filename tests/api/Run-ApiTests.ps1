@@ -34,7 +34,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 
 if ($Database -notmatch '^[A-Za-z][A-Za-z0-9_]*Test[A-Za-z0-9_]*$') {
     throw "The test database name must contain 'Test' and only letters, digits and underscores (got '$Database')."
@@ -80,7 +80,7 @@ $deployArgs = @{
 if ($SqlUser) { $deployArgs.SqlUser = $SqlUser }
 
 Write-Host "Deploying $Database on $ServerInstance..." -ForegroundColor Cyan
-& (Join-Path $repo 'database\deploy.ps1') @deployArgs | Out-Null
+& (Join-Path $repo 'database/deploy.ps1') @deployArgs | Out-Null
 
 $builder = New-Object System.Data.Common.DbConnectionStringBuilder
 $builder['Server'] = $ServerInstance
@@ -121,7 +121,7 @@ try {
 
     # ---- 3. test ----------------------------------------------------------------
     $env:HEALTHCARECLAIMS_TEST_CONNECTION = $builder.ConnectionString
-    $testArgs = @('test', (Join-Path $repo 'tests\api\HealthcareClaims.Api.Tests'), '--logger', 'console;verbosity=normal')
+    $testArgs = @('test', (Join-Path $repo 'tests/api/HealthcareClaims.Api.Tests'), '--logger', 'console;verbosity=normal')
     if ($ResultsDirectory) { $testArgs += @('--logger', 'trx', '--results-directory', $ResultsDirectory) }
     & $dotnet @testArgs
     $exitCode = $LASTEXITCODE

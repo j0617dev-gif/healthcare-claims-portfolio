@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using HealthcareClaims.Api.Models;
 using HealthcareClaims.Api.Security;
 using HealthcareClaims.Api.Tests.Infrastructure;
@@ -160,6 +162,19 @@ public sealed class ClaimsEndpointTests(DatabaseApiFactory factory)
         var history = Assert.Single(claim.StatusHistory);
         Assert.Null(history.FromStatusCode);
         Assert.Equal("Submitted", history.ToStatusCode);
+    }
+
+    [Fact]
+    public async Task Timestamps_are_sent_as_utc_with_an_offset()
+    {
+        // Read the raw JSON: a typed client would accept a time without an offset.
+        var created = await CreateClaim();
+        using var json = JsonDocument.Parse(await _viewer.GetStringAsync($"/api/claims/{created.ClaimId}"));
+        var changedAt = json.RootElement.GetProperty("statusHistory")[0].GetProperty("changedAt").GetString()!;
+
+        Assert.EndsWith("Z", changedAt);
+        var age = DateTimeOffset.UtcNow - DateTimeOffset.Parse(changedAt, CultureInfo.InvariantCulture);
+        Assert.InRange(age, TimeSpan.FromMinutes(-1), TimeSpan.FromMinutes(5));
     }
 
     [Fact]

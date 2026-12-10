@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.Json;
 using HealthcareClaims.Api.Data;
 using HealthcareClaims.Api.Infrastructure;
 using Microsoft.Data.SqlClient;
@@ -55,4 +56,32 @@ public sealed class DateOnlyTypeHandlerTests
     [Fact]
     public void Refuses_values_that_are_not_dates() =>
         Assert.Throws<DataException>(() => _handler.Parse("2025-12-01"));
+}
+
+public sealed class UtcDateTimeConverterTests
+{
+    private static readonly JsonSerializerOptions Options = new() { Converters = { new UtcDateTimeConverter() } };
+
+    [Fact]
+    public void A_database_time_without_a_kind_is_written_as_utc()
+    {
+        // What SqlClient returns for a datetime2 column.
+        var fromDatabase = new DateTime(2026, 12, 10, 19, 15, 52, DateTimeKind.Unspecified);
+        Assert.Equal("\"2026-12-10T19:15:52Z\"", JsonSerializer.Serialize(fromDatabase, Options));
+    }
+
+    [Fact]
+    public void A_utc_time_is_written_unchanged()
+    {
+        var utc = new DateTime(2026, 12, 10, 19, 15, 52, DateTimeKind.Utc);
+        Assert.Equal("\"2026-12-10T19:15:52Z\"", JsonSerializer.Serialize(utc, Options));
+    }
+
+    [Fact]
+    public void A_time_with_an_offset_is_read_as_utc()
+    {
+        var read = JsonSerializer.Deserialize<DateTime>("\"2026-12-10T13:15:52-06:00\"", Options);
+        Assert.Equal(DateTimeKind.Utc, read.Kind);
+        Assert.Equal(new DateTime(2026, 12, 10, 19, 15, 52, DateTimeKind.Utc), read);
+    }
 }

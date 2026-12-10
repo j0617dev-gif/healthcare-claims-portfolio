@@ -312,7 +312,8 @@ BEGIN
     SELECT @Tables = COUNT(*) FROM sys.tables;
     SELECT @Granted = COUNT(*) FROM (VALUES
         (N'dbo.usp_Claims_Search'), (N'dbo.usp_Claim_GetById'), (N'dbo.usp_Claim_Create'), (N'dbo.usp_Claim_UpdateStatus'),
-        (N'dbo.usp_Payment_Process'), (N'dbo.usp_Claims_GetDenied'), (N'dbo.usp_Lookups_GetAll'), (N'dbo.usp_Patients_Search'),
+        (N'dbo.usp_Payment_Process'), (N'dbo.usp_Claims_GetDenied'), (N'dbo.usp_Lookups_GetAll'),
+        (N'dbo.usp_Lookups_GetStatusTransitions'), (N'dbo.usp_Patients_Search'),
         (N'dbo.usp_Dashboard_GetSummary'), (N'dbo.usp_Report_ClaimAging'), (N'dbo.usp_Report_MonthlyRevenue'),
         (N'dbo.usp_Report_DenialAnalysis'), (N'dbo.usp_ImportLogs_Search'), (N'dbo.usp_ImportLog_GetDetails')) AS p(Name)
     WHERE HAS_PERMS_BY_NAME(p.Name, N'OBJECT', N'EXECUTE') = 1;
@@ -321,9 +322,9 @@ BEGIN
     REVERT;
     ALTER ROLE claims_api DROP MEMBER smoke_role_check;
 
-    INSERT @Results VALUES (N'claims_api can execute exactly the 14 API procedures and the claim line type',
-        IIF(@Procs = 14 AND @Granted = 14 AND @TypeOk = 1 AND @ImportOk = 0, 1, 0),
-        CONCAT(@Procs, N' procedures visible, ', @Granted, N' of 14 expected, type ', @TypeOk, N', import ', @ImportOk));
+    INSERT @Results VALUES (N'claims_api can execute exactly the 15 API procedures and the claim line type',
+        IIF(@Procs = 15 AND @Granted = 15 AND @TypeOk = 1 AND @ImportOk = 0, 1, 0),
+        CONCAT(@Procs, N' procedures visible, ', @Granted, N' of 15 expected, type ', @TypeOk, N', import ', @ImportOk));
     INSERT @Results VALUES (N'claims_api has no direct table access', IIF(@Tables = 0, 1, 0), CONCAT(@Tables, N' tables visible'));
 
     ALTER ROLE claims_reporting ADD MEMBER smoke_role_check;

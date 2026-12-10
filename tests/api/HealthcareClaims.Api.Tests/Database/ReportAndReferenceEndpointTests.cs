@@ -38,6 +38,10 @@ public sealed class ReportAndReferenceEndpointTests(DatabaseApiFactory factory)
             lookups.Statuses.Select(s => s.StatusCode).Order(StringComparer.Ordinal));
         Assert.Contains(lookups.AdjustmentReasons, r => r is { ReasonCode: "CO-45", IsDenial: false });
         Assert.Contains(lookups.AdjustmentReasons, r => r is { ReasonCode: "CO-50", IsDenial: true });
+
+        // Only the changes a user may make by hand; Paid and PartiallyPaid come from payments.
+        Assert.Contains(lookups.StatusTransitions, t => t is { FromStatusCode: "Denied", ToStatusCode: "Appealed" });
+        Assert.DoesNotContain(lookups.StatusTransitions, t => t.ToStatusCode is "Paid" or "PartiallyPaid");
     }
 
     [Fact]

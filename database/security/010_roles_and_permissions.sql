@@ -39,6 +39,7 @@ GRANT EXECUTE ON dbo.usp_Claim_UpdateStatus     TO claims_api;
 GRANT EXECUTE ON dbo.usp_Payment_Process        TO claims_api;
 GRANT EXECUTE ON dbo.usp_Claims_GetDenied       TO claims_api;
 GRANT EXECUTE ON dbo.usp_Lookups_GetAll         TO claims_api;
+GRANT EXECUTE ON dbo.usp_Lookups_GetStatusTransitions TO claims_api;
 GRANT EXECUTE ON dbo.usp_Patients_Search        TO claims_api;
 GRANT EXECUTE ON dbo.usp_Dashboard_GetSummary   TO claims_api;
 GRANT EXECUTE ON dbo.usp_Report_ClaimAging      TO claims_api;

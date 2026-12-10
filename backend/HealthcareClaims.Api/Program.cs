@@ -25,7 +25,8 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<SqlErrorHandler>();
 
 // ---- API, OpenAPI document and health check --------------------------------
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new UtcDateTimeConverter()));
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer<OpenApiDocumentSetup>());
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
