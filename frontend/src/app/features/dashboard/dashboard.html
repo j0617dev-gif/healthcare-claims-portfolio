@@ -1,0 +1,94 @@
+<h1 tabindex="-1">Dashboard</h1>
+
+@if (loading()) {
+  <p role="status">Loading the dashboard…</p>
+}
+<app-problem-alert [problem]="problem()" />
+
+@if (data(); as d) {
+  <p>Figures as of {{ d.totals.asOfDate | date: 'longDate' }}.</p>
+
+  <section aria-labelledby="figures-heading">
+    <h2 id="figures-heading" class="h4">Key figures</h2>
+    <dl class="figure-grid">
+      <div>
+        <dt>Open claims with a balance</dt>
+        <dd>{{ d.totals.openClaims | number }}</dd>
+      </div>
+      <div>
+        <dt>Open balance</dt>
+        <dd>{{ d.totals.openBalance | currency: 'USD' }}</dd>
+      </div>
+      <div>
+        <dt>Open balance submitted more than 90 days ago</dt>
+        <dd>{{ d.totals.balanceOver90Days | currency: 'USD' }}</dd>
+      </div>
+      <div>
+        <dt>Denied claims (balance)</dt>
+        <dd>{{ d.totals.deniedClaims | number }} ({{ d.totals.deniedBalance | currency: 'USD' : 'symbol' : '1.0-0' }})</dd>
+      </div>
+      <div>
+        <dt>Denial rate, claims submitted 91 to 180 days ago</dt>
+        <dd>
+          @if (d.totals.denialRatePct !== null) {
+            {{ d.totals.denialRatePct | number: '1.1-1' }}%
+          } @else {
+            Not available
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>Payments this month so far</dt>
+        <dd>{{ d.totals.paymentsMonthToDate | currency: 'USD' }}</dd>
+      </div>
+      <div>
+        <dt>Payments last month</dt>
+        <dd>{{ d.totals.paymentsPriorMonth | currency: 'USD' }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section aria-labelledby="status-heading">
+    <h2 id="status-heading" class="h4">Claims by status</h2>
+    <div class="table-scroll" role="region" aria-labelledby="status-caption" tabindex="0">
+      <table class="table table-striped bg-white">
+        <caption id="status-caption">All {{ totalClaims() | number }} claims by current status</caption>
+        <thead>
+          <tr>
+            <th scope="col">Status</th>
+            <th scope="col">Open or closed</th>
+            <th scope="col" class="num">Claims</th>
+            <th scope="col" class="num">Balance</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of d.byStatus; track row.statusCode) {
+            <tr>
+              <th scope="row" class="fw-normal">
+                <a [routerLink]="['/claims']" [queryParams]="{ status: row.statusCode }">
+                  <app-status-badge [code]="row.statusCode" [name]="row.statusName" />
+                  <span class="visually-hidden">: list these claims</span>
+                </a>
+              </th>
+              <td>{{ row.isOpen ? 'Open' : 'Closed' }}</td>
+              <td class="num">{{ row.claimCount | number }}</td>
+              <td class="num">{{ row.balance | currency: 'USD' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="form-hint">
+      Voided claims keep the balance they had when voided; the open-balance figures above leave them out.
+    </p>
+  </section>
+
+  <section aria-labelledby="next-heading">
+    <h2 id="next-heading" class="h4">Where to next</h2>
+    <ul>
+      <li><a routerLink="/denials">Work the denied claims queue</a></li>
+      <li><a routerLink="/reports/aging">See open balances by age (claim aging report)</a></li>
+      <li><a routerLink="/reports/revenue">See monthly payments and collection rate</a></li>
+    </ul>
+  </section>
+}

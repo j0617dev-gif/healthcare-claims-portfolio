@@ -1,0 +1,389 @@
+<p><a routerLink="/claims"><span aria-hidden="true">←</span> Back to claims</a></p>
+
+@if (claim(); as c) {
+  <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+    <h1 tabindex="-1" class="mb-0">Claim {{ c.claimNumber }}</h1>
+    <app-status-badge [code]="c.statusCode" [name]="c.statusName" />
+  </div>
+  <app-problem-alert [problem]="loadProblem()" />
+
+  @if (outcome()) {
+    <div #outcomeBox class="alert alert-success" tabindex="-1">{{ outcome() }}</div>
+  }
+
+  <!-- ---- Summary ------------------------------------------------------------ -->
+  <section aria-labelledby="amounts-heading">
+    <h2 id="amounts-heading" class="h4">Amounts</h2>
+    <dl class="figure-grid">
+      <div><dt>Charge</dt><dd>{{ c.totalCharge | currency: 'USD' }}</dd></div>
+      <div><dt>Paid</dt><dd>{{ c.paidAmount | currency: 'USD' }}</dd></div>
+      <div><dt>Adjustments</dt><dd>{{ c.adjustmentAmount | currency: 'USD' }}</dd></div>
+      <div><dt>Balance</dt><dd>{{ c.balanceAmount | currency: 'USD' }}</dd></div>
+    </dl>
+  </section>
+
+  <div class="row g-4 mb-4">
+    <section class="col-lg-4" aria-labelledby="patient-heading">
+      <div class="card card-body h-100">
+        <h2 id="patient-heading" class="h5">Patient</h2>
+        <dl class="details-list">
+          <dt>Name</dt><dd>{{ c.patientLastName }}, {{ c.patientFirstName }}</dd>
+          <dt>MRN</dt><dd>{{ c.mrn }}</dd>
+          <dt>Date of birth</dt><dd>{{ c.patientDateOfBirth | date: 'mediumDate' }}</dd>
+          <dt>Member ID</dt><dd>{{ c.memberId ?? 'None' }}</dd>
+        </dl>
+      </div>
+    </section>
+    <section class="col-lg-4" aria-labelledby="parties-heading">
+      <div class="card card-body h-100">
+        <h2 id="parties-heading" class="h5">Provider and payer</h2>
+        <dl class="details-list">
+          <dt>Provider</dt><dd>{{ c.providerName }}</dd>
+          <dt>NPI</dt><dd>{{ c.providerNpi }}</dd>
+          <dt>Payer</dt><dd>{{ c.payerName }}</dd>
+          <dt>Payer type</dt><dd>{{ c.payerType }}</dd>
+        </dl>
+      </div>
+    </section>
+    <section class="col-lg-4" aria-labelledby="dates-heading">
+      <div class="card card-body h-100">
+        <h2 id="dates-heading" class="h5">Dates</h2>
+        <dl class="details-list">
+          <dt>Service</dt>
+          <dd>
+            {{ c.serviceFromDate | date: 'mediumDate' }}
+            @if (c.serviceToDate !== c.serviceFromDate) { to {{ c.serviceToDate | date: 'mediumDate' }} }
+          </dd>
+          <dt>Submitted</dt><dd>{{ c.submittedDate | date: 'mediumDate' }}</dd>
+          @if (c.deniedDate) {
+            <dt>Denied</dt><dd>{{ c.deniedDate | date: 'mediumDate' }}</dd>
+          }
+          @if (c.denialReasonCode) {
+            <dt>Denial reason</dt><dd>{{ c.denialReasonCode }}: {{ c.denialReasonDescription }}</dd>
+          }
+          <dt>Created by</dt><dd>{{ c.createdBy }}</dd>
+        </dl>
+      </div>
+    </section>
+  </div>
+
+  <!-- ---- Lines, payments, adjustments, history ------------------------------ -->
+  <section aria-labelledby="lines-heading">
+    <h2 id="lines-heading" class="h4">Service lines</h2>
+    <div class="table-scroll" role="region" aria-labelledby="lines-heading" tabindex="0">
+      <table class="table table-striped bg-white">
+        <caption class="visually-hidden">Service lines for claim {{ c.claimNumber }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Line</th>
+            <th scope="col">Service date</th>
+            <th scope="col">Procedure (CPT/HCPCS)</th>
+            <th scope="col">Modifier</th>
+            <th scope="col">Diagnosis (ICD-10-CM)</th>
+            <th scope="col" class="num">Units</th>
+            <th scope="col" class="num">Charge</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (line of detail()!.lines; track line.claimDetailId) {
+            <tr>
+              <th scope="row">{{ line.lineNumber }}</th>
+              <td>{{ line.serviceDate | date: 'mediumDate' }}</td>
+              <td>{{ line.procedureCode }}</td>
+              <td>{{ line.modifier ?? '' }}</td>
+              <td>{{ line.diagnosisCode }}</td>
+              <td class="num">{{ line.units }}</td>
+              <td class="num">{{ line.chargeAmount | currency: 'USD' }}</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row" colspan="6">Total charge</th>
+            <td class="num">{{ lineTotal() | currency: 'USD' }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="payments-heading">
+    <h2 id="payments-heading" class="h4">Payments</h2>
+    @if (detail()!.payments.length === 0) {
+      <p>No payments have been posted.</p>
+    } @else {
+      <div class="table-scroll" role="region" aria-labelledby="payments-heading" tabindex="0">
+        <table class="table table-striped bg-white">
+          <caption class="visually-hidden">Payments posted to claim {{ c.claimNumber }}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Reference</th>
+              <th scope="col">Date</th>
+              <th scope="col">Method</th>
+              <th scope="col">From</th>
+              <th scope="col">Posted by</th>
+              <th scope="col" class="num">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (payment of detail()!.payments; track payment.paymentId) {
+              <tr>
+                <th scope="row" class="fw-normal">{{ payment.paymentReference }}</th>
+                <td>{{ payment.paymentDate | date: 'mediumDate' }}</td>
+                <td>{{ payment.paymentMethod }}</td>
+                <td>{{ payment.paymentSource }}</td>
+                <td>{{ payment.createdBy }}</td>
+                <td class="num">{{ payment.amount | currency: 'USD' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section aria-labelledby="adjustments-heading">
+    <h2 id="adjustments-heading" class="h4">Adjustments</h2>
+    @if (detail()!.adjustments.length === 0) {
+      <p>No adjustments.</p>
+    } @else {
+      <div class="table-scroll" role="region" aria-labelledby="adjustments-heading" tabindex="0">
+        <table class="table table-striped bg-white">
+          <caption class="visually-hidden">Adjustments on claim {{ c.claimNumber }}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Reason</th>
+              <th scope="col">Date</th>
+              <th scope="col">Posted by</th>
+              <th scope="col" class="num">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (adjustment of detail()!.adjustments; track adjustment.adjustmentId) {
+              <tr>
+                <th scope="row" class="fw-normal">{{ adjustment.reasonCode }}: {{ adjustment.reasonDescription }}</th>
+                <td>{{ adjustment.adjustmentDate | date: 'mediumDate' }}</td>
+                <td>{{ adjustment.createdBy }}</td>
+                <td class="num">{{ adjustment.amount | currency: 'USD' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section aria-labelledby="history-heading">
+    <h2 id="history-heading" class="h4">Status history</h2>
+    <div class="table-scroll" role="region" aria-labelledby="history-heading" tabindex="0">
+      <table class="table table-striped bg-white">
+        <caption class="visually-hidden">Status changes for claim {{ c.claimNumber }}, oldest first. Times are UTC.</caption>
+        <thead>
+          <tr>
+            <th scope="col">When (UTC)</th>
+            <th scope="col">From</th>
+            <th scope="col">To</th>
+            <th scope="col">By</th>
+            <th scope="col">Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (change of history(); track change.claimStatusHistoryId) {
+            <tr>
+              <th scope="row" class="fw-normal text-nowrap">{{ change.changedAt | date: 'MMM d, y, HH:mm' : 'UTC' }}</th>
+              <td>{{ change.fromStatusCode ?? 'New' }}</td>
+              <td>{{ change.toStatusName }}</td>
+              <td>{{ change.changedBy }}</td>
+              <td>{{ change.note ?? '' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ---- Actions (billers) ---------------------------------------------------- -->
+  <section aria-labelledby="actions-heading" class="mt-4">
+    <h2 id="actions-heading" class="h4">Actions</h2>
+
+    @if (!auth.canWrite()) {
+      <p>You are signed in as a viewer. Changing a claim's status or posting a payment needs the Biller role.</p>
+    } @else {
+      <div class="row g-4">
+        <!-- Change status -->
+        <div class="col-lg-6">
+          <div class="card card-body h-100">
+            <h3 class="h5">Change status</h3>
+            @if (allowedStatuses().length === 0) {
+              <p class="mb-0">A claim that is {{ c.statusName }} cannot be changed by hand.</p>
+            } @else {
+              <app-error-summary [errors]="statusErrors.summary()" />
+              <app-problem-alert [problem]="statusProblem()" />
+              @if (statusProblem()?.status === 409) {
+                <p><button type="button" class="btn btn-outline-primary btn-sm" (click)="load()">Reload the claim</button></p>
+              }
+              <form [formGroup]="statusForm" (ngSubmit)="changeStatus()" novalidate>
+                <div class="mb-3">
+                  <label for="newStatusCode" class="form-label">New status</label>
+                  @if (statusErrors.invalid('newStatusCode')) {
+                    <span id="newStatusCode-error" class="field-error">{{ statusErrors.message('newStatusCode') }}</span>
+                  }
+                  <select id="newStatusCode" class="form-select" formControlName="newStatusCode"
+                    [attr.aria-invalid]="statusErrors.invalid('newStatusCode') || null"
+                    [attr.aria-describedby]="statusErrors.describedBy('newStatusCode')">
+                    <option value="">Choose a status</option>
+                    @for (option of allowedStatuses(); track option.toStatusCode) {
+                      <option [value]="option.toStatusCode">{{ option.toStatusName }}</option>
+                    }
+                  </select>
+                </div>
+
+                @if (statusForm.controls.newStatusCode.value === 'Denied') {
+                  <div class="mb-3">
+                    <label for="denialReasonCode" class="form-label">Denial reason</label>
+                    @if (statusErrors.invalid('denialReasonCode')) {
+                      <span id="denialReasonCode-error" class="field-error">{{ statusErrors.message('denialReasonCode') }}</span>
+                    }
+                    <select id="denialReasonCode" class="form-select" formControlName="denialReasonCode"
+                      [attr.aria-invalid]="statusErrors.invalid('denialReasonCode') || null"
+                      [attr.aria-describedby]="statusErrors.describedBy('denialReasonCode')">
+                      <option value="">Choose a reason</option>
+                      @for (reason of denialReasons(); track reason.reasonCode) {
+                        <option [value]="reason.reasonCode">{{ reason.reasonCode }}: {{ reason.description }}</option>
+                      }
+                    </select>
+                  </div>
+                }
+
+                <div class="mb-3">
+                  <label for="note" class="form-label">Note (optional)</label>
+                  <span id="note-hint" class="form-hint mt-0">Up to 500 characters. Saved in the status history.</span>
+                  @if (statusErrors.invalid('note')) {
+                    <span id="note-error" class="field-error">{{ statusErrors.message('note') }}</span>
+                  }
+                  <textarea id="note" class="form-control" rows="2" formControlName="note"
+                    [attr.aria-invalid]="statusErrors.invalid('note') || null"
+                    [attr.aria-describedby]="statusErrors.describedBy('note', true)"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Change status</button>
+                @if (statusBusy()) { <span role="status" class="ms-2">Saving…</span> }
+              </form>
+            }
+          </div>
+        </div>
+
+        <!-- Post payment -->
+        <div class="col-lg-6">
+          <div class="card card-body h-100">
+            <h3 class="h5">Post a payment</h3>
+            @if (!canPostPayment()) {
+              <p class="mb-0">Payments can be posted only to an open claim with a balance.</p>
+            } @else {
+              <p class="form-hint mt-0">Balance due: {{ c.balanceAmount | currency: 'USD' }}. A payment reference can be posted only once.</p>
+              <app-error-summary [errors]="paymentErrors.summary()" />
+              <app-problem-alert [problem]="paymentProblem()" />
+              <form [formGroup]="paymentForm" (ngSubmit)="postPayment()" novalidate>
+                <div class="row g-3">
+                  <div class="col-sm-6">
+                    <label for="paymentReference" class="form-label">Payment reference</label>
+                    <span id="paymentReference-hint" class="form-hint mt-0">ERA or check number</span>
+                    @if (paymentErrors.invalid('paymentReference')) {
+                      <span id="paymentReference-error" class="field-error">{{ paymentErrors.message('paymentReference') }}</span>
+                    }
+                    <input id="paymentReference" class="form-control" formControlName="paymentReference" autocomplete="off" spellcheck="false"
+                      [attr.aria-invalid]="paymentErrors.invalid('paymentReference') || null"
+                      [attr.aria-describedby]="paymentErrors.describedBy('paymentReference', true)" />
+                  </div>
+                  <div class="col-sm-6">
+                    <label for="paymentDate" class="form-label">Payment date</label>
+                    @if (paymentErrors.invalid('paymentDate')) {
+                      <span id="paymentDate-error" class="field-error">{{ paymentErrors.message('paymentDate') }}</span>
+                    }
+                    <input id="paymentDate" type="date" class="form-control" formControlName="paymentDate"
+                      [attr.aria-invalid]="paymentErrors.invalid('paymentDate') || null"
+                      [attr.aria-describedby]="paymentErrors.describedBy('paymentDate')" />
+                  </div>
+                  <div class="col-sm-6">
+                    <label for="amount" class="form-label">Amount (US$)</label>
+                    @if (paymentErrors.invalid('amount')) {
+                      <span id="amount-error" class="field-error">{{ paymentErrors.message('amount') }}</span>
+                    }
+                    <input id="amount" class="form-control" formControlName="amount" inputmode="decimal" autocomplete="off"
+                      [attr.aria-invalid]="paymentErrors.invalid('amount') || null"
+                      [attr.aria-describedby]="paymentErrors.describedBy('amount')" />
+                  </div>
+                  <div class="col-sm-6">
+                    <label for="paymentMethod" class="form-label">Method</label>
+                    @if (paymentErrors.invalid('paymentMethod')) {
+                      <span id="paymentMethod-error" class="field-error">{{ paymentErrors.message('paymentMethod') }}</span>
+                    }
+                    <select id="paymentMethod" class="form-select" formControlName="paymentMethod"
+                      [attr.aria-invalid]="paymentErrors.invalid('paymentMethod') || null"
+                      [attr.aria-describedby]="paymentErrors.describedBy('paymentMethod')">
+                      <option value="">Choose a method</option>
+                      <option value="EFT">EFT (electronic funds transfer)</option>
+                      <option value="Check">Check</option>
+                      <option value="Card">Card</option>
+                      <option value="Cash">Cash</option>
+                    </select>
+                  </div>
+                </div>
+
+                <fieldset class="mt-3">
+                  <legend class="form-label fs-6">Paid by</legend>
+                  <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" id="paymentSource-payer" value="Payer" name="paymentSource" formControlName="paymentSource" />
+                    <label class="form-check-label" for="paymentSource-payer">Payer</label>
+                  </div>
+                  <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" id="paymentSource-patient" value="Patient" name="paymentSource" formControlName="paymentSource" />
+                    <label class="form-check-label" for="paymentSource-patient">Patient</label>
+                  </div>
+                </fieldset>
+
+                <fieldset class="group mt-3">
+                  <legend>Adjustment from the same remittance (optional)</legend>
+                  <div class="row g-3">
+                    <div class="col-sm-5">
+                      <label for="adjustmentAmount" class="form-label">Adjustment (US$)</label>
+                      @if (paymentErrors.invalid('adjustmentAmount')) {
+                        <span id="adjustmentAmount-error" class="field-error">{{ paymentErrors.message('adjustmentAmount') }}</span>
+                      }
+                      <input id="adjustmentAmount" class="form-control" formControlName="adjustmentAmount" inputmode="decimal" autocomplete="off"
+                        [attr.aria-invalid]="paymentErrors.invalid('adjustmentAmount') || null"
+                        [attr.aria-describedby]="paymentErrors.describedBy('adjustmentAmount')" />
+                    </div>
+                    <div class="col-sm-7">
+                      <label for="adjustmentReasonCode" class="form-label">Reason</label>
+                      @if (paymentErrors.invalid('adjustmentReasonCode')) {
+                        <span id="adjustmentReasonCode-error" class="field-error">{{ paymentErrors.message('adjustmentReasonCode') }}</span>
+                      }
+                      <select id="adjustmentReasonCode" class="form-select" formControlName="adjustmentReasonCode"
+                        [attr.aria-invalid]="paymentErrors.invalid('adjustmentReasonCode') || null"
+                        [attr.aria-describedby]="paymentErrors.describedBy('adjustmentReasonCode')">
+                        <option value="">No adjustment</option>
+                        @for (reason of adjustmentReasons(); track reason.reasonCode) {
+                          <option [value]="reason.reasonCode">{{ reason.reasonCode }}: {{ reason.description }}</option>
+                        }
+                      </select>
+                    </div>
+                  </div>
+                </fieldset>
+
+                <button type="submit" class="btn btn-primary mt-3">Post payment</button>
+                @if (paymentBusy()) { <span role="status" class="ms-2">Posting…</span> }
+              </form>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+} @else {
+  <h1 tabindex="-1">Claim</h1>
+  <app-problem-alert [problem]="loadProblem()" />
+  @if (!loadProblem()) {
+    <p role="status">Loading the claim…</p>
+  }
+}

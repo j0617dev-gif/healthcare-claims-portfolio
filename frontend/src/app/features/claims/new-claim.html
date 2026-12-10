@@ -1,0 +1,189 @@
+<p><a routerLink="/claims"><span aria-hidden="true">←</span> Back to claims</a></p>
+<h1 tabindex="-1">New claim</h1>
+<p>Enter the claim as it will be billed. The claim number is assigned when you save. All fields are required unless marked optional.</p>
+
+<app-error-summary [errors]="summary()" />
+<app-problem-alert [problem]="problem()" />
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <!-- ---- Patient ------------------------------------------------------------ -->
+  <fieldset class="group bg-white">
+    <legend>Patient</legend>
+    <label for="patientSearch" class="form-label">Find the patient</label>
+    <span id="patientSearch-hint" class="form-hint mt-0">MRN, or the start of the last name. Then choose from the list.</span>
+    @if (errors.invalid('patientId')) {
+      <span id="patientId-error" class="field-error">{{ errors.message('patientId') }}</span>
+    }
+    @if (patientSearchProblem()) {
+      <span id="patientSearch-error" class="field-error">{{ patientSearchProblem() }}</span>
+    }
+    <div class="d-flex flex-wrap gap-2">
+      <input id="patientSearch" class="form-control w-auto flex-grow-1" [formControl]="patientSearch" autocomplete="off"
+        (keydown.enter)="findPatients($event)"
+        [attr.aria-invalid]="errors.invalid('patientId') || !!patientSearchProblem() || null"
+        [attr.aria-describedby]="'patientSearch-hint' + (errors.invalid('patientId') ? ' patientId-error' : '') + (patientSearchProblem() ? ' patientSearch-error' : '')" />
+      <button type="button" class="btn btn-outline-primary" (click)="findPatients()">Find patient</button>
+    </div>
+
+    @if (patients(); as matches) {
+      @if (matches.length === 0) {
+        <p class="mt-3 mb-0">No patients found. Check the spelling, or search by MRN.</p>
+      } @else {
+        <fieldset class="mt-3">
+          <legend class="form-label fs-6 fw-semibold">Choose the patient ({{ matches.length }} found)</legend>
+          @for (p of matches; track p.patientId) {
+            <div class="form-check">
+              <input class="form-check-input" type="radio" [id]="'patient-' + p.patientId" name="patientId" [value]="'' + p.patientId"
+                formControlName="patientId" (change)="patientChosen(p)" />
+              <label class="form-check-label" [for]="'patient-' + p.patientId">
+                {{ p.lastName }}, {{ p.firstName }}
+                <span class="form-hint mt-0 d-inline">
+                  · {{ p.mrn }} · born {{ p.dateOfBirth | date: 'mediumDate' }}
+                  @if (p.primaryPayerName) { · {{ p.primaryPayerName }} }
+                </span>
+              </label>
+            </div>
+          }
+        </fieldset>
+      }
+    }
+    @if (patientLabel()) {
+      <p class="mt-3 mb-0"><strong>Chosen:</strong> {{ patientLabel() }}</p>
+    }
+  </fieldset>
+
+  <!-- ---- Provider, payer and dates ---------------------------------------------- -->
+  <fieldset class="group bg-white">
+    <legend>Provider, payer and dates</legend>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label for="providerId" class="form-label">Provider</label>
+        @if (errors.invalid('providerId')) {
+          <span id="providerId-error" class="field-error">{{ errors.message('providerId') }}</span>
+        }
+        <select id="providerId" class="form-select" formControlName="providerId"
+          [attr.aria-invalid]="errors.invalid('providerId') || null" [attr.aria-describedby]="errors.describedBy('providerId')">
+          <option value="">Choose a provider</option>
+          @for (provider of lookups()?.providers; track provider.providerId) {
+            @if (provider.isActive) {
+              <option [value]="provider.providerId">{{ provider.providerName }} (NPI {{ provider.npi }})</option>
+            }
+          }
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label for="payerId" class="form-label">Payer</label>
+        <span id="payerId-hint" class="form-hint mt-0">Filled in from the patient's primary payer when there is one.</span>
+        @if (errors.invalid('payerId')) {
+          <span id="payerId-error" class="field-error">{{ errors.message('payerId') }}</span>
+        }
+        <select id="payerId" class="form-select" formControlName="payerId"
+          [attr.aria-invalid]="errors.invalid('payerId') || null" [attr.aria-describedby]="errors.describedBy('payerId', true)">
+          <option value="">Choose a payer</option>
+          @for (payer of lookups()?.payers; track payer.payerId) {
+            @if (payer.isActive) {
+              <option [value]="payer.payerId">{{ payer.payerName }}</option>
+            }
+          }
+        </select>
+      </div>
+      <div class="col-sm-6 col-md-3">
+        <label for="serviceFromDate" class="form-label">First date of service</label>
+        @if (errors.invalid('serviceFromDate')) {
+          <span id="serviceFromDate-error" class="field-error">{{ errors.message('serviceFromDate') }}</span>
+        }
+        <input id="serviceFromDate" type="date" class="form-control" formControlName="serviceFromDate"
+          [attr.aria-invalid]="errors.invalid('serviceFromDate') || null" [attr.aria-describedby]="errors.describedBy('serviceFromDate')" />
+      </div>
+      <div class="col-sm-6 col-md-3">
+        <label for="serviceToDate" class="form-label">Last date of service</label>
+        @if (errors.invalid('serviceToDate')) {
+          <span id="serviceToDate-error" class="field-error">{{ errors.message('serviceToDate') }}</span>
+        }
+        <input id="serviceToDate" type="date" class="form-control" formControlName="serviceToDate"
+          [attr.aria-invalid]="errors.invalid('serviceToDate') || null" [attr.aria-describedby]="errors.describedBy('serviceToDate')" />
+      </div>
+    </div>
+  </fieldset>
+
+  <!-- ---- Service lines --------------------------------------------------------- -->
+  <h2 class="h4 mt-4">Service lines</h2>
+  <p class="form-hint mt-0">At least one line, at most 50.</p>
+
+  <div formArrayName="lines">
+  @for (line of lines.controls; track line; let i = $index) {
+    <fieldset class="group bg-white" [formGroupName]="i">
+      <legend>Line {{ i + 1 }}</legend>
+      <div class="row g-3 align-items-end">
+        <div class="col-sm-6 col-lg-2">
+          <label [for]="'line-' + i + '-serviceDate'" class="form-label">Date of service</label>
+          @if (lineInvalid(i, 'serviceDate')) {
+            <span [id]="'line-' + i + '-serviceDate-error'" class="field-error">{{ lineMessage(i, 'serviceDate') }}</span>
+          }
+          <input [id]="'line-' + i + '-serviceDate'" type="date" class="form-control" formControlName="serviceDate"
+            [attr.aria-invalid]="lineInvalid(i, 'serviceDate') || null" [attr.aria-describedby]="lineDescribedBy(i, 'serviceDate')" />
+        </div>
+        <div class="col-sm-6 col-lg-2">
+          <label [for]="'line-' + i + '-procedureCode'" class="form-label">Procedure code</label>
+          <span [id]="'line-' + i + '-procedureCode-hint'" class="form-hint mt-0">CPT/HCPCS, 5 characters</span>
+          @if (lineInvalid(i, 'procedureCode')) {
+            <span [id]="'line-' + i + '-procedureCode-error'" class="field-error">{{ lineMessage(i, 'procedureCode') }}</span>
+          }
+          <input [id]="'line-' + i + '-procedureCode'" class="form-control" formControlName="procedureCode" autocomplete="off" spellcheck="false"
+            [attr.aria-invalid]="lineInvalid(i, 'procedureCode') || null" [attr.aria-describedby]="lineDescribedBy(i, 'procedureCode', true)" />
+        </div>
+        <div class="col-sm-4 col-lg-1">
+          <label [for]="'line-' + i + '-modifier'" class="form-label">Modifier <span class="required-note">(optional)</span></label>
+          @if (lineInvalid(i, 'modifier')) {
+            <span [id]="'line-' + i + '-modifier-error'" class="field-error">{{ lineMessage(i, 'modifier') }}</span>
+          }
+          <input [id]="'line-' + i + '-modifier'" class="form-control" formControlName="modifier" autocomplete="off" spellcheck="false"
+            [attr.aria-invalid]="lineInvalid(i, 'modifier') || null" [attr.aria-describedby]="lineDescribedBy(i, 'modifier')" />
+        </div>
+        <div class="col-sm-8 col-lg-2">
+          <label [for]="'line-' + i + '-diagnosisCode'" class="form-label">Diagnosis code</label>
+          <span [id]="'line-' + i + '-diagnosisCode-hint'" class="form-hint mt-0">ICD-10-CM, like E11.9</span>
+          @if (lineInvalid(i, 'diagnosisCode')) {
+            <span [id]="'line-' + i + '-diagnosisCode-error'" class="field-error">{{ lineMessage(i, 'diagnosisCode') }}</span>
+          }
+          <input [id]="'line-' + i + '-diagnosisCode'" class="form-control" formControlName="diagnosisCode" autocomplete="off" spellcheck="false"
+            [attr.aria-invalid]="lineInvalid(i, 'diagnosisCode') || null" [attr.aria-describedby]="lineDescribedBy(i, 'diagnosisCode', true)" />
+        </div>
+        <div class="col-sm-4 col-lg-1">
+          <label [for]="'line-' + i + '-units'" class="form-label">Units</label>
+          @if (lineInvalid(i, 'units')) {
+            <span [id]="'line-' + i + '-units-error'" class="field-error">{{ lineMessage(i, 'units') }}</span>
+          }
+          <input [id]="'line-' + i + '-units'" class="form-control" formControlName="units" inputmode="numeric" autocomplete="off"
+            [attr.aria-invalid]="lineInvalid(i, 'units') || null" [attr.aria-describedby]="lineDescribedBy(i, 'units')" />
+        </div>
+        <div class="col-sm-8 col-lg-2">
+          <label [for]="'line-' + i + '-chargeAmount'" class="form-label">Charge (US$)</label>
+          @if (lineInvalid(i, 'chargeAmount')) {
+            <span [id]="'line-' + i + '-chargeAmount-error'" class="field-error">{{ lineMessage(i, 'chargeAmount') }}</span>
+          }
+          <input [id]="'line-' + i + '-chargeAmount'" class="form-control" formControlName="chargeAmount" inputmode="decimal" autocomplete="off"
+            [attr.aria-invalid]="lineInvalid(i, 'chargeAmount') || null" [attr.aria-describedby]="lineDescribedBy(i, 'chargeAmount')" />
+        </div>
+        @if (lines.length > 1) {
+          <div class="col-lg-2 d-flex align-items-end">
+            <button type="button" class="btn btn-outline-danger" (click)="removeLine(i)">
+              Remove line {{ i + 1 }}
+            </button>
+          </div>
+        }
+      </div>
+    </fieldset>
+  }
+  </div>
+
+  <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+    <button type="button" id="add-line" class="btn btn-outline-primary" (click)="addLine()" [attr.aria-disabled]="lines.length >= 50 || null">
+      Add a line
+    </button>
+    <p class="mb-0"><strong>Total charge:</strong> {{ total() | currency: 'USD' }}</p>
+  </div>
+
+  <button type="submit" class="btn btn-primary btn-lg">Create claim</button>
+  @if (busy()) { <span role="status" class="ms-2">Creating the claim…</span> }
+</form>

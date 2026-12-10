@@ -1,0 +1,141 @@
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+  <h1 tabindex="-1" class="mb-0">Claims</h1>
+  @if (auth.canWrite()) {
+    <a routerLink="/claims/new" class="btn btn-primary ms-auto">New claim</a>
+  }
+</div>
+
+<app-error-summary [errors]="errors.summary()" />
+
+<section aria-labelledby="filters-heading" class="card card-body mb-4">
+  <h2 id="filters-heading" class="h5">Search filters</h2>
+  <p class="form-hint mt-0 mb-3">All filters are optional. Leave them all empty to list every claim.</p>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" role="search" aria-labelledby="filters-heading" novalidate>
+    <div class="row g-3">
+      <div class="col-sm-6 col-lg-3">
+        <label for="claimNumber" class="form-label">Claim number</label>
+        @if (errors.invalid('claimNumber')) {
+          <span id="claimNumber-error" class="field-error">{{ errors.message('claimNumber') }}</span>
+        }
+        <input id="claimNumber" class="form-control" formControlName="claimNumber" autocomplete="off" spellcheck="false"
+          [attr.aria-invalid]="errors.invalid('claimNumber') || null" [attr.aria-describedby]="errors.describedBy('claimNumber')" />
+      </div>
+
+      <div class="col-sm-6 col-lg-3">
+        <label for="patient" class="form-label">Patient</label>
+        <span id="patient-hint" class="form-hint mt-0">MRN, or the start of the last name</span>
+        @if (errors.invalid('patient')) {
+          <span id="patient-error" class="field-error">{{ errors.message('patient') }}</span>
+        }
+        <input id="patient" class="form-control" formControlName="patient" autocomplete="off"
+          [attr.aria-invalid]="errors.invalid('patient') || null" [attr.aria-describedby]="errors.describedBy('patient', true)" />
+      </div>
+
+      <div class="col-sm-6 col-lg-3">
+        <label for="payerId" class="form-label">Payer</label>
+        <select id="payerId" class="form-select" formControlName="payerId">
+          <option value="">All payers</option>
+          @for (payer of lookups()?.payers; track payer.payerId) {
+            <option [value]="payer.payerId">{{ payer.payerName }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-3">
+        <label for="status" class="form-label">Status</label>
+        <select id="status" class="form-select" formControlName="status">
+          <option value="">All statuses</option>
+          @for (status of lookups()?.statuses; track status.statusCode) {
+            <option [value]="status.statusCode">{{ status.displayName }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-3">
+        <label for="providerId" class="form-label">Provider</label>
+        <select id="providerId" class="form-select" formControlName="providerId">
+          <option value="">All providers</option>
+          @for (provider of lookups()?.providers; track provider.providerId) {
+            <option [value]="provider.providerId">{{ provider.providerName }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-sm-6 col-lg-3">
+        <label for="serviceFrom" class="form-label">Service date from</label>
+        <input id="serviceFrom" type="date" class="form-control" formControlName="serviceFrom" />
+      </div>
+
+      <div class="col-sm-6 col-lg-3">
+        <label for="serviceTo" class="form-label">Service date to</label>
+        <input id="serviceTo" type="date" class="form-control" formControlName="serviceTo" />
+      </div>
+
+      <div class="col-sm-6 col-lg-3">
+        <label for="minBalance" class="form-label">Minimum balance (US$)</label>
+        @if (errors.invalid('minBalance')) {
+          <span id="minBalance-error" class="field-error">{{ errors.message('minBalance') }}</span>
+        }
+        <input id="minBalance" class="form-control" formControlName="minBalance" inputmode="decimal" autocomplete="off"
+          [attr.aria-invalid]="errors.invalid('minBalance') || null" [attr.aria-describedby]="errors.describedBy('minBalance')" />
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      <button type="submit" class="btn btn-primary">Search</button>
+      <button type="button" class="btn btn-outline-secondary" (click)="clear()">Clear filters</button>
+    </div>
+  </form>
+</section>
+
+<section aria-labelledby="results-heading">
+  <h2 id="results-heading" class="h4">Results</h2>
+  <app-problem-alert [problem]="problem()" />
+
+  @if (loading() && !result()) {
+    <p role="status">Loading claims…</p>
+  }
+
+  @if (result(); as r) {
+    @if (r.totalCount === 0) {
+      <p>No claims match these filters. Try fewer filters, or <button type="button" class="btn btn-link p-0 align-baseline" (click)="clear()">clear them</button>.</p>
+    } @else {
+      <p>Showing {{ range() }} claims.</p>
+      <div class="table-scroll" role="region" aria-labelledby="claims-caption" tabindex="0" [attr.aria-busy]="loading()">
+        <table class="table table-striped table-hover bg-white align-middle">
+          <caption id="claims-caption">{{ caption() }}</caption>
+          <thead>
+            <tr>
+              <th appSortHeader="ClaimNumber" [sortColumn]="search()!.sort" [sortDirection]="search()!.direction" (sortChange)="sortBy($event)">Claim</th>
+              <th appSortHeader="PatientName" [sortColumn]="search()!.sort" [sortDirection]="search()!.direction" (sortChange)="sortBy($event)">Patient</th>
+              <th appSortHeader="PayerName" [sortColumn]="search()!.sort" [sortDirection]="search()!.direction" (sortChange)="sortBy($event)">Payer</th>
+              <th appSortHeader="ServiceFromDate" [sortColumn]="search()!.sort" [sortDirection]="search()!.direction" (sortChange)="sortBy($event)">Service date</th>
+              <th appSortHeader="SubmittedDate" [sortColumn]="search()!.sort" [sortDirection]="search()!.direction" (sortChange)="sortBy($event)">Submitted</th>
+              <th appSortHeader="StatusCode" [sortColumn]="search()!.sort" [sortDirection]="search()!.direction" (sortChange)="sortBy($event)">Status</th>
+              <th appSortHeader="TotalCharge" class="num" [sortColumn]="search()!.sort" [sortDirection]="search()!.direction" (sortChange)="sortBy($event)">Charge</th>
+              <th scope="col" class="num">Paid</th>
+              <th appSortHeader="BalanceAmount" class="num" [sortColumn]="search()!.sort" [sortDirection]="search()!.direction" (sortChange)="sortBy($event)">Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (claim of r.items; track claim.claimId) {
+              <tr>
+                <th scope="row"><a [routerLink]="['/claims', claim.claimId]">{{ claim.claimNumber }}</a></th>
+                <td>{{ claim.patientName }}<br /><span class="form-hint mt-0">{{ claim.mrn }}</span></td>
+                <td>{{ claim.payerName }}</td>
+                <td>{{ claim.serviceFromDate | date: 'mediumDate' }}</td>
+                <td>{{ claim.submittedDate | date: 'mediumDate' }}</td>
+                <td><app-status-badge [code]="claim.statusCode" [name]="claim.statusName" /></td>
+                <td class="num">{{ claim.totalCharge | currency: 'USD' }}</td>
+                <td class="num">{{ claim.paidAmount | currency: 'USD' }}</td>
+                <td class="num">{{ claim.balanceAmount | currency: 'USD' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pager label="Claim result pages" [page]="r.page" [pageSize]="r.pageSize" [totalCount]="r.totalCount" (pageChange)="goToPage($event)" />
+    }
+  }
+</section>

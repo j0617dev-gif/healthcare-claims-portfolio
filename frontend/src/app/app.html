@@ -1,0 +1,52 @@
+<a class="skip-link" href="#main-content" (click)="skipToMain($event)">Skip to main content</a>
+
+<header class="site-header bg-dark-blue text-white">
+  <div class="container-xl py-2 d-flex flex-wrap align-items-center gap-3">
+    <a class="site-name text-white text-decoration-none fw-semibold fs-5" routerLink="/dashboard">
+      Healthcare Claims
+    </a>
+    <span class="demo-tag">Portfolio demo · synthetic data</span>
+
+    @if (auth.isSignedIn()) {
+      <div class="ms-auto d-flex flex-wrap align-items-center gap-2">
+        <span>
+          Signed in as <strong>{{ auth.userName() }}</strong>
+          ({{ auth.canWrite() ? 'Biller' : 'Viewer' }})
+        </span>
+        <button type="button" class="btn btn-sm btn-outline-light" (click)="signOut()">Sign out</button>
+      </div>
+    }
+  </div>
+
+  @if (auth.isSignedIn()) {
+    <nav aria-label="Main" class="container-xl">
+      <ul class="main-nav">
+        @for (item of navItems; track item.path) {
+          <li>
+            <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ item.label }}</a>
+          </li>
+        }
+      </ul>
+    </nav>
+  }
+</header>
+
+<main id="main-content" tabindex="-1" class="container-xl py-4">
+  @if (auth.isSignedIn()) {
+    <app-session-warning />
+  }
+  <router-outlet />
+</main>
+
+<footer class="site-footer">
+  <div class="container-xl py-3">
+    <p class="mb-1">
+      An independently developed portfolio demonstration. Every patient, provider, payer and claim is
+      synthetic; no real or employer data is used.
+    </p>
+    <p class="mb-0">Not for clinical or billing use.</p>
+  </div>
+</footer>
+
+<!-- Polite announcements for screen readers (see Announcer). Present from the start. -->
+<div class="visually-hidden" aria-live="polite" aria-atomic="true">{{ announcer.message() }}</div>

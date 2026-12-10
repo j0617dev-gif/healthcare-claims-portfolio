@@ -1,0 +1,68 @@
+<div class="row">
+  <div class="col-lg-7">
+    <h1 tabindex="-1">Sign in</h1>
+
+    @if (reason() === 'expired') {
+      <div class="alert alert-warning">Your session has ended. Sign in again to continue.</div>
+    }
+
+    <div class="alert alert-info">
+      <h2 class="h6">About this demo</h2>
+      <p class="mb-2">
+        This is a portfolio demonstration with synthetic data. There is no password: choose a role and
+        the API issues a token for it. Demo sign-in works only while the API runs in its Development
+        environment.
+      </p>
+      <p class="mb-0">A real deployment would sign users in through an identity provider instead.</p>
+    </div>
+
+    <app-error-summary [errors]="errors.summary()" />
+    <app-problem-alert [problem]="problem()" />
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="card card-body">
+      <div class="mb-3">
+        <label for="userName" class="form-label fw-semibold">Your name</label>
+        <span id="userName-hint" class="form-hint">Shown as "demo:" and your name on claims, payments and status changes you make.</span>
+        @if (errors.invalid('userName')) {
+          <span id="userName-error" class="field-error">{{ errors.message('userName') }}</span>
+        }
+        <input
+          id="userName"
+          class="form-control"
+          formControlName="userName"
+          autocomplete="name"
+          [attr.aria-invalid]="errors.invalid('userName') || null"
+          [attr.aria-describedby]="errors.describedBy('userName', true)"
+        />
+      </div>
+
+      <fieldset class="mb-3" [attr.aria-describedby]="errors.invalid('role') ? 'role-error' : null">
+        <legend class="form-label fs-6 fw-semibold">Role</legend>
+        @if (errors.invalid('role')) {
+          <span id="role-error" class="field-error">{{ errors.message('role') }}</span>
+        }
+        <div class="form-check">
+          <input class="form-check-input" type="radio" id="role-viewer" value="ClaimsViewer" name="role" formControlName="role" />
+          <label class="form-check-label" for="role-viewer">
+            Viewer
+            <span class="form-hint mt-0">Read claims, the denial work queue, reports and import history.</span>
+          </label>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="radio" id="role-biller" value="ClaimsBiller" name="role" formControlName="role" />
+          <label class="form-check-label" for="role-biller">
+            Biller
+            <span class="form-hint mt-0">Everything a viewer can do, plus create claims, change their status and post payments.</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div>
+        <button type="submit" class="btn btn-primary">Sign in</button>
+        @if (busy()) {
+          <span role="status" class="ms-2">Signing in…</span>
+        }
+      </div>
+    </form>
+  </div>
+</div>

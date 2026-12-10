@@ -1,0 +1,108 @@
+<h1 tabindex="-1">Monthly revenue report</h1>
+<app-report-nav />
+<p>
+  Charges by the month claims were submitted; payments and adjustments by the month they were posted.
+  Net collection rate = payments ÷ (charges − contractual adjustments).
+</p>
+
+<app-error-summary [errors]="errors.summary()" />
+
+<section aria-labelledby="revenue-filters-heading" class="card card-body mb-4">
+  <h2 id="revenue-filters-heading" class="h5">Report options</h2>
+  <form [formGroup]="form" (ngSubmit)="run()" novalidate>
+    <div class="row g-3 mb-3">
+      <div class="col-sm-6 col-lg-3">
+        <label for="fromMonth" class="form-label">First month</label>
+        <span id="fromMonth-hint" class="form-hint mt-0">Year and month, like 2026-01</span>
+        @if (errors.invalid('fromMonth')) {
+          <span id="fromMonth-error" class="field-error">{{ errors.message('fromMonth') }}</span>
+        }
+        <input id="fromMonth" type="month" class="form-control" formControlName="fromMonth"
+          [attr.aria-invalid]="errors.invalid('fromMonth') || null" [attr.aria-describedby]="errors.describedBy('fromMonth', true)" />
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <label for="toMonth" class="form-label">Last month</label>
+        <span id="toMonth-hint" class="form-hint mt-0">At most 60 months after the first</span>
+        @if (errors.invalid('toMonth')) {
+          <span id="toMonth-error" class="field-error">{{ errors.message('toMonth') }}</span>
+        } @else if (orderError()) {
+          <span id="toMonth-error" class="field-error">The last month must be the same as or after the first month</span>
+        }
+        <input id="toMonth" type="month" class="form-control" formControlName="toMonth"
+          [attr.aria-invalid]="errors.invalid('toMonth') || orderError() || null"
+          [attr.aria-describedby]="'toMonth-hint' + (errors.invalid('toMonth') || orderError() ? ' toMonth-error' : '')" />
+      </div>
+    </div>
+    @if (lookups(); as l) {
+      <app-payer-picker [payers]="l.payers" [(selected)]="payerIds" />
+    }
+    <button type="submit" class="btn btn-primary mt-3">Run report</button>
+    @if (loading()) { <span role="status" class="ms-2">Running the report…</span> }
+  </form>
+</section>
+
+<app-problem-alert [problem]="problem()" />
+
+@if (rows(); as list) {
+  @if (list.length === 0) {
+    <p>No months in this range.</p>
+  } @else {
+    <div class="table-scroll" role="region" aria-labelledby="revenue-caption" tabindex="0" [attr.aria-busy]="loading()">
+      <table class="table table-striped bg-white">
+        <caption id="revenue-caption">
+          Revenue by month, {{ scope() }}, {{ list[0].monthLabel }} to {{ list[list.length - 1].monthLabel }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Month</th>
+            <th scope="col" class="num">Claims submitted</th>
+            <th scope="col" class="num">Charges</th>
+            <th scope="col" class="num">Payments</th>
+            <th scope="col" class="num">Change from prior month</th>
+            <th scope="col" class="num">3-month average payments</th>
+            <th scope="col" class="num">Contractual adjustments</th>
+            <th scope="col" class="num">Patient responsibility</th>
+            <th scope="col" class="num">Net collection rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (month of list; track month.monthStart) {
+            <tr>
+              <th scope="row" class="fw-normal text-nowrap">{{ month.monthLabel }}</th>
+              <td class="num">{{ month.claimsSubmitted | number }}</td>
+              <td class="num">{{ month.grossCharges | currency: 'USD' }}</td>
+              <td class="num">{{ month.payments | currency: 'USD' }}</td>
+              <td class="num">
+                @if (month.paymentsChangePct !== null) {
+                  {{ month.paymentsChangePct > 0 ? '+' : '' }}{{ month.paymentsChangePct | number: '1.1-1' }}%
+                } @else {
+                  <app-pct [value]="null" />
+                }
+              </td>
+              <td class="num">{{ month.paymentsThreeMonthAvg | currency: 'USD' }}</td>
+              <td class="num">{{ month.contractualAdjustments | currency: 'USD' }}</td>
+              <td class="num">{{ month.patientResponsibility | currency: 'USD' }}</td>
+              <td class="num"><app-pct [value]="month.netCollectionRatePct" /></td>
+            </tr>
+          }
+        </tbody>
+        @if (totals(); as t) {
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td class="num">{{ t.claimsSubmitted | number }}</td>
+              <td class="num">{{ t.grossCharges | currency: 'USD' }}</td>
+              <td class="num">{{ t.payments | currency: 'USD' }}</td>
+              <td class="num"></td>
+              <td class="num"></td>
+              <td class="num">{{ t.contractualAdjustments | currency: 'USD' }}</td>
+              <td class="num">{{ t.patientResponsibility | currency: 'USD' }}</td>
+              <td class="num"><app-pct [value]="t.netCollectionRatePct" /></td>
+            </tr>
+          </tfoot>
+        }
+      </table>
+    </div>
+    <p class="form-hint">n/a: nothing to divide by (for example, no payments in the prior month).</p>
+  }
+}

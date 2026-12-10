@@ -1,0 +1,169 @@
+<h1 tabindex="-1">Denial analysis report</h1>
+<app-report-nav />
+<p>
+  For claims submitted in the date range (voided claims left out): how many each payer denied, how many denials were
+  appealed and overturned, and how many were recovered by any route.
+</p>
+
+<app-error-summary [errors]="errors.summary()" />
+
+<section aria-labelledby="denial-options-heading" class="card card-body mb-4">
+  <h2 id="denial-options-heading" class="h5">Report options</h2>
+  <form [formGroup]="form" (ngSubmit)="run()" novalidate>
+    <div class="row g-3 mb-3">
+      <div class="col-sm-6 col-lg-3">
+        <label for="fromDate" class="form-label">Submitted from</label>
+        @if (errors.invalid('fromDate')) {
+          <span id="fromDate-error" class="field-error">{{ errors.message('fromDate') }}</span>
+        }
+        <input id="fromDate" type="date" class="form-control" formControlName="fromDate"
+          [attr.aria-invalid]="errors.invalid('fromDate') || null" [attr.aria-describedby]="errors.describedBy('fromDate')" />
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <label for="toDate" class="form-label">Submitted to</label>
+        @if (errors.invalid('toDate')) {
+          <span id="toDate-error" class="field-error">{{ errors.message('toDate') }}</span>
+        } @else if (orderError()) {
+          <span id="toDate-error" class="field-error">The last date must be the same as or after the first date</span>
+        }
+        <input id="toDate" type="date" class="form-control" formControlName="toDate"
+          [attr.aria-invalid]="errors.invalid('toDate') || orderError() || null"
+          [attr.aria-describedby]="errors.invalid('toDate') || orderError() ? 'toDate-error' : null" />
+      </div>
+    </div>
+    @if (lookups(); as l) {
+      <app-payer-picker [payers]="l.payers" [(selected)]="payerIds" />
+    }
+    <button type="submit" class="btn btn-primary mt-3">Run report</button>
+    @if (loading()) { <span role="status" class="ms-2">Running the report…</span> }
+  </form>
+</section>
+
+<app-problem-alert [problem]="problem()" />
+
+@if (byPayer(); as rows) {
+  <section aria-labelledby="by-payer-heading">
+    <h2 id="by-payer-heading" class="h4">Denials by payer</h2>
+    @if (rows.length === 0) {
+      <p>No claims were submitted in this range.</p>
+    } @else {
+      <div class="table-scroll" role="region" aria-labelledby="denials-caption" tabindex="0" [attr.aria-busy]="loading()">
+        <table class="table table-striped bg-white">
+          <caption id="denials-caption">
+            Denials for claims submitted {{ ran()!.fromDate | date: 'mediumDate' }} to {{ ran()!.toDate | date: 'mediumDate' }},
+            {{ ran()!.scope }}, highest denial rate first
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Payer</th>
+              <th scope="col" class="num">Claims submitted</th>
+              <th scope="col" class="num">Denied</th>
+              <th scope="col" class="num">Denial rate</th>
+              <th scope="col" class="num">Denied charges</th>
+              <th scope="col" class="num">Appealed</th>
+              <th scope="col" class="num">Appeals overturned</th>
+              <th scope="col" class="num">Overturn rate</th>
+              <th scope="col" class="num">Recovered</th>
+              <th scope="col" class="num">Recovery rate</th>
+              <th scope="col" class="num">Still denied</th>
+              <th scope="col" class="num">Still-denied balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows; track row.payerId) {
+              <tr>
+                <th scope="row" class="fw-normal name-col">{{ row.payerName }}</th>
+                <td class="num">{{ row.claimsSubmitted | number }}</td>
+                <td class="num">{{ row.claimsDenied | number }}</td>
+                <td class="num"><app-pct [value]="row.denialRatePct" /></td>
+                <td class="num">{{ row.deniedCharges | currency: 'USD' }}</td>
+                <td class="num">{{ row.claimsAppealed | number }}</td>
+                <td class="num">{{ row.appealsOverturned | number }}</td>
+                <td class="num"><app-pct [value]="row.appealOverturnRatePct" /></td>
+                <td class="num">{{ row.claimsRecovered | number }}</td>
+                <td class="num"><app-pct [value]="row.denialRecoveryRatePct" /></td>
+                <td class="num">{{ row.stillDenied | number }}</td>
+                <td class="num">{{ row.stillDeniedBalance | currency: 'USD' }}</td>
+              </tr>
+            }
+          </tbody>
+          @if (totals(); as t) {
+            <tfoot>
+              <tr>
+                <th scope="row">Total</th>
+                <td class="num">{{ t.claimsSubmitted | number }}</td>
+                <td class="num">{{ t.claimsDenied | number }}</td>
+                <td class="num"><app-pct [value]="t.denialRatePct" /></td>
+                <td class="num">{{ t.deniedCharges | currency: 'USD' }}</td>
+                <td class="num">{{ t.claimsAppealed | number }}</td>
+                <td class="num">{{ t.appealsOverturned | number }}</td>
+                <td class="num"><app-pct [value]="t.appealOverturnRatePct" /></td>
+                <td class="num">{{ t.claimsRecovered | number }}</td>
+                <td class="num"><app-pct [value]="t.denialRecoveryRatePct" /></td>
+                <td class="num">{{ t.stillDenied | number }}</td>
+                <td class="num">{{ t.stillDeniedBalance | currency: 'USD' }}</td>
+              </tr>
+            </tfoot>
+          }
+        </table>
+      </div>
+      <dl class="form-hint">
+        <div>
+          <dt class="d-inline">Overturn rate:</dt>
+          <dd class="d-inline ms-1">appealed claims now paid or partially paid, as a share of claims appealed.</dd>
+        </div>
+        <div>
+          <dt class="d-inline">Recovery rate:</dt>
+          <dd class="d-inline ms-1">denied claims now paid or partially paid by any route, as a share of claims denied.</dd>
+        </div>
+      </dl>
+    }
+  </section>
+
+  @if (rows.length > 0) {
+    <section aria-labelledby="reasons-heading" class="mt-4">
+      <h2 id="reasons-heading" class="h4">Denial reasons for one payer</h2>
+      <div class="mb-3" style="max-width: 28rem">
+        <label for="reasonPayer" class="form-label">Payer</label>
+        <select id="reasonPayer" class="form-select" (change)="chooseReasonPayer($any($event.target).value)">
+          @for (row of rows; track row.payerId) {
+            <option [value]="row.payerId" [selected]="row.payerId === reasonPayerId()">{{ row.payerName }}</option>
+          }
+        </select>
+      </div>
+      @if (reasons().length === 0) {
+        <p>{{ reasonPayerName() }} denied no claims in this range.</p>
+      } @else {
+        <div class="table-scroll" role="region" aria-labelledby="reasons-caption" tabindex="0">
+          <table class="table table-striped bg-white">
+            <caption id="reasons-caption">Denial reasons for {{ reasonPayerName() }}, most frequent first</caption>
+            <thead>
+              <tr>
+                <th scope="col">Reason code</th>
+                <th scope="col">Description</th>
+                <th scope="col">Category</th>
+                <th scope="col" class="num">Claims denied</th>
+                <th scope="col" class="num">Share of this payer's denials</th>
+                <th scope="col" class="num">Denied charges</th>
+                <th scope="col" class="num">Still-denied balance</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (reason of reasons(); track reason.denialReasonCode) {
+                <tr>
+                  <th scope="row">{{ reason.denialReasonCode }}</th>
+                  <td>{{ reason.reasonDescription }}</td>
+                  <td>{{ reason.reasonCategory }}</td>
+                  <td class="num">{{ reason.claimsDenied | number }}</td>
+                  <td class="num"><app-pct [value]="reason.shareOfPayerDenialsPct" /></td>
+                  <td class="num">{{ reason.deniedCharges | currency: 'USD' }}</td>
+                  <td class="num">{{ reason.stillDeniedBalance | currency: 'USD' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+}

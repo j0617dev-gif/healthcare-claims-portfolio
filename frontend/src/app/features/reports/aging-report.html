@@ -1,0 +1,123 @@
+<h1 tabindex="-1">Claim aging report</h1>
+<app-report-nav />
+<p>
+  Open balances by how long they have been outstanding. Balances are rebuilt as of the date you choose from
+  the payments and adjustments posted by then. Voided claims are left out.
+</p>
+
+<app-error-summary [errors]="errors.summary()" />
+
+<section aria-labelledby="aging-filters-heading" class="card card-body mb-4">
+  <h2 id="aging-filters-heading" class="h5">Report options</h2>
+  <form [formGroup]="form" (ngSubmit)="run()" novalidate>
+    <div class="row g-3 mb-3">
+      <div class="col-sm-6 col-lg-3">
+        <label for="asOfDate" class="form-label">As of</label>
+        @if (errors.invalid('asOfDate')) {
+          <span id="asOfDate-error" class="field-error">{{ errors.message('asOfDate') }}</span>
+        }
+        <input id="asOfDate" type="date" class="form-control" formControlName="asOfDate"
+          [attr.aria-invalid]="errors.invalid('asOfDate') || null" [attr.aria-describedby]="errors.describedBy('asOfDate')" />
+      </div>
+      <fieldset class="col-sm-6 col-lg-4">
+        <legend class="form-label fs-6">Count the age from</legend>
+        <div class="form-check">
+          <input class="form-check-input" type="radio" id="basis-submitted" value="Submitted" name="agingBasis" formControlName="agingBasis" />
+          <label class="form-check-label" for="basis-submitted">The date the claim was submitted</label>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="radio" id="basis-service" value="Service" name="agingBasis" formControlName="agingBasis" />
+          <label class="form-check-label" for="basis-service">The date of service</label>
+        </div>
+      </fieldset>
+      <fieldset class="col-sm-6 col-lg-3">
+        <legend class="form-label fs-6">One row per</legend>
+        <div class="form-check">
+          <input class="form-check-input" type="radio" id="detail-payer" value="Payer" name="detail" formControlName="detail" />
+          <label class="form-check-label" for="detail-payer">Payer</label>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="radio" id="detail-provider" value="Provider" name="detail" formControlName="detail" />
+          <label class="form-check-label" for="detail-provider">Payer and provider (long)</label>
+        </div>
+      </fieldset>
+    </div>
+    @if (lookups(); as l) {
+      <app-payer-picker [payers]="l.payers" [(selected)]="payerIds" />
+    }
+    <button type="submit" class="btn btn-primary mt-3">Run report</button>
+    @if (loading()) { <span role="status" class="ms-2">Running the report…</span> }
+  </form>
+</section>
+
+<app-problem-alert [problem]="problem()" />
+
+@if (rows(); as list) {
+  @if (list.length === 0) {
+    <p>No open balances for these options.</p>
+  } @else {
+    <div class="table-scroll" role="region" aria-labelledby="aging-caption" tabindex="0" [attr.aria-busy]="loading()">
+      <table class="table table-striped bg-white">
+        <caption id="aging-caption">
+          Open balance by age in days, {{ ran()!.scope }}, as of {{ ran()!.asOfDate | date: 'longDate' }},
+          counted from the {{ ran()!.agingBasis === 'Service' ? 'date of service' : 'submitted date' }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Payer</th>
+            @if (ran()!.detail === 'Provider') { <th scope="col">Provider</th> }
+            <th scope="col" class="num">Open claims</th>
+            <th scope="col" class="num">0 to 30</th>
+            <th scope="col" class="num">31 to 60</th>
+            <th scope="col" class="num">61 to 90</th>
+            <th scope="col" class="num">91 to 120</th>
+            <th scope="col" class="num">Over 120</th>
+            <th scope="col" class="num">Total</th>
+            <th scope="col" class="num">Over 90 days</th>
+            <th scope="col" class="num">Average age (days)</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of list; track row.payerId + '-' + row.providerId) {
+            <tr>
+              <th scope="row" class="fw-normal name-col">{{ row.payerName }}</th>
+              @if (ran()!.detail === 'Provider') { <td class="name-col">{{ row.providerName }}</td> }
+              <td class="num">{{ row.openClaims | number }}</td>
+              <td class="num">{{ row.days0To30 | currency: 'USD' }}</td>
+              <td class="num">{{ row.days31To60 | currency: 'USD' }}</td>
+              <td class="num">{{ row.days61To90 | currency: 'USD' }}</td>
+              <td class="num">{{ row.days91To120 | currency: 'USD' }}</td>
+              <td class="num">{{ row.over120 | currency: 'USD' }}</td>
+              <td class="num">{{ row.totalBalance | currency: 'USD' }}</td>
+              <td class="num"><app-pct [value]="row.percentOver90" /></td>
+              <td class="num">
+                @if (row.weightedAverageDays !== null) { {{ row.weightedAverageDays | number: '1.1-1' }} }
+                @else { <app-pct [value]="null" /> }
+              </td>
+            </tr>
+          }
+        </tbody>
+        @if (totals(); as t) {
+          <tfoot>
+            <tr>
+              <th scope="row" [attr.colspan]="ran()!.detail === 'Provider' ? 2 : 1">Total</th>
+              <td class="num">{{ t.openClaims | number }}</td>
+              <td class="num">{{ t.days0To30 | currency: 'USD' }}</td>
+              <td class="num">{{ t.days31To60 | currency: 'USD' }}</td>
+              <td class="num">{{ t.days61To90 | currency: 'USD' }}</td>
+              <td class="num">{{ t.days91To120 | currency: 'USD' }}</td>
+              <td class="num">{{ t.over120 | currency: 'USD' }}</td>
+              <td class="num">{{ t.totalBalance | currency: 'USD' }}</td>
+              <td class="num"><app-pct [value]="t.percentOver90" /></td>
+              <td class="num"></td>
+            </tr>
+          </tfoot>
+        }
+      </table>
+    </div>
+    <p class="form-hint">
+      "Over 90 days" is the share of the balance in the 91 to 120 and over 120 columns. "Average age" is weighted by
+      balance, so larger balances count for more. The total row does not repeat the average age.
+    </p>
+  }
+}
