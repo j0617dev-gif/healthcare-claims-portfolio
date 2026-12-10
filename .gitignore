@@ -1,0 +1,51 @@
+# ---- .NET ----
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+coverage/
+*.coverage
+*.trx
+
+# ---- Secrets and local settings (never commit) ----
+appsettings.*.local.json
+*.local.json
+.env
+.env.*
+secrets.json
+
+# ---- Node / Angular ----
+node_modules/
+dist/
+.angular/
+*.tsbuildinfo
+npm-debug.log*
+
+# ---- Playwright ----
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# ---- SSRS / SSIS (Visual Studio generated) ----
+*.rdl.data
+*.rptproj.user
+*.rptproj.rsuser
+*.dtproj.user
+reporting/**/bin/
+etl/**/bin/
+etl/**/obj/
+
+# ---- SQL Server ----
+# Execution plans are committed on purpose under database/performance-tests/results/.
+*.mdf
+*.ldf
+*.bak
+
+# ---- OS / editors ----
+Thumbs.db
+.DS_Store
+*.swp
+.idea/
