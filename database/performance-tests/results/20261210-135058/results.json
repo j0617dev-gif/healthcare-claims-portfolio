@@ -1,0 +1,221 @@
+﻿{
+    "RunId":  "20261210-135058",
+    "Iterations":  5,
+    "ColdCache":  false,
+    "Cpu":  "12th Gen Intel(R) Core(TM) i5-12400",
+    "Environment":  {
+                        "ProductVersion":  "16.0.1000.6",
+                        "ProductLevel":  "RTM",
+                        "UpdateLevel":  "none",
+                        "Edition":  "Developer Edition (64-bit)",
+                        "HostPlatform":  "Windows",
+                        "SqlCpuCount":  12,
+                        "ServerMemoryMb":  24349,
+                        "MaxServerMemoryMb":  2147483647,
+                        "Claims":  100006,
+                        "ClaimDetails":  190047,
+                        "Payments":  104444,
+                        "Adjustments":  152527,
+                        "Patients":  25000
+                    },
+    "Results":  [
+                    {
+                        "Case":  1,
+                        "Name":  "Claim search: payer + status, sorted by balance",
+                        "Variant":  "Baseline",
+                        "LogicalReads":  1694,
+                        "SessionReads":  1744,
+                        "CpuMs":  16,
+                        "ElapsedMs":  25.9,
+                        "Plans":  1,
+                        "Sql":  "EXEC perf.usp_Claims_Search_Baseline @PayerId = 5, @StatusCode = \u0027Denied\u0027, @SortColumn = \u0027BalanceAmount\u0027, @SortDirection = \u0027DESC\u0027;"
+                    },
+                    {
+                        "Case":  1,
+                        "Name":  "Claim search: payer + status, sorted by balance",
+                        "Variant":  "Optimized",
+                        "LogicalReads":  295,
+                        "SessionReads":  301,
+                        "CpuMs":  0,
+                        "ElapsedMs":  2.1,
+                        "Plans":  2,
+                        "Sql":  "DECLARE @t int; EXEC dbo.usp_Claims_Search @PayerId = 5, @StatusCode = \u0027Denied\u0027, @SortColumn = \u0027BalanceAmount\u0027, @SortDirection = \u0027DESC\u0027, @TotalCount = @t OUTPUT;"
+                    },
+                    {
+                        "Case":  2,
+                        "Name":  "Claim search: exact claim number",
+                        "Variant":  "Baseline",
+                        "LogicalReads":  520,
+                        "SessionReads":  522,
+                        "CpuMs":  31,
+                        "ElapsedMs":  24.4,
+                        "Plans":  1,
+                        "Sql":  "EXEC perf.usp_Claims_Search_Baseline @ClaimNumber = \u0027CLM000054321\u0027;"
+                    },
+                    {
+                        "Case":  2,
+                        "Name":  "Claim search: exact claim number",
+                        "Variant":  "Optimized",
+                        "LogicalReads":  20,
+                        "SessionReads":  20,
+                        "CpuMs":  0,
+                        "ElapsedMs":  1.8,
+                        "Plans":  2,
+                        "Sql":  "DECLARE @t int; EXEC dbo.usp_Claims_Search @ClaimNumber = \u0027CLM000054321\u0027, @TotalCount = @t OUTPUT;"
+                    },
+                    {
+                        "Case":  3,
+                        "Name":  "Claim search: patient last name (contains vs starts-with)",
+                        "Variant":  "Baseline",
+                        "LogicalReads":  7005,
+                        "SessionReads":  7168,
+                        "CpuMs":  94,
+                        "ElapsedMs":  99.6,
+                        "Plans":  1,
+                        "Sql":  "EXEC perf.usp_Claims_Search_Baseline @PatientSearch = N\u0027Nguyen\u0027;"
+                    },
+                    {
+                        "Case":  3,
+                        "Name":  "Claim search: patient last name (contains vs starts-with)",
+                        "Variant":  "Optimized",
+                        "LogicalReads":  2751,
+                        "SessionReads":  2751,
+                        "CpuMs":  16,
+                        "ElapsedMs":  19.8,
+                        "Plans":  2,
+                        "Sql":  "DECLARE @t int; EXEC dbo.usp_Claims_Search @PatientSearch = N\u0027Nguyen\u0027, @TotalCount = @t OUTPUT;"
+                    },
+                    {
+                        "Case":  4,
+                        "Name":  "Claim search: no filters, newest first, first page",
+                        "Variant":  "Baseline",
+                        "LogicalReads":  303249,
+                        "SessionReads":  309868,
+                        "CpuMs":  1309,
+                        "ElapsedMs":  610.7,
+                        "Plans":  1,
+                        "Sql":  "EXEC perf.usp_Claims_Search_Baseline;"
+                    },
+                    {
+                        "Case":  4,
+                        "Name":  "Claim search: no filters, newest first, first page",
+                        "Variant":  "Optimized",
+                        "LogicalReads":  463,
+                        "SessionReads":  465,
+                        "CpuMs":  16,
+                        "ElapsedMs":  13.8,
+                        "Plans":  2,
+                        "Sql":  "DECLARE @t int; EXEC dbo.usp_Claims_Search @TotalCount = @t OUTPUT;"
+                    },
+                    {
+                        "Case":  5,
+                        "Name":  "Claim aging as of 2026-06-30 (scalar UDF vs set-based)",
+                        "Variant":  "Baseline",
+                        "LogicalReads":  1006,
+                        "SessionReads":  681528,
+                        "CpuMs":  7844,
+                        "ElapsedMs":  8530.5,
+                        "Plans":  1,
+                        "Sql":  "EXEC perf.usp_Report_ClaimAging_Baseline @AsOfDate = \u00272026-06-30\u0027;"
+                    },
+                    {
+                        "Case":  5,
+                        "Name":  "Claim aging as of 2026-06-30 (scalar UDF vs set-based)",
+                        "Variant":  "Optimized",
+                        "LogicalReads":  3043,
+                        "SessionReads":  10442,
+                        "CpuMs":  719,
+                        "ElapsedMs":  246.6,
+                        "Plans":  4,
+                        "Sql":  "EXEC dbo.usp_Report_ClaimAging @AsOfDate = \u00272026-06-30\u0027;"
+                    },
+                    {
+                        "Case":  6,
+                        "Name":  "Deep paging: 25 rows about 60,000 rows in (OFFSET vs keyset)",
+                        "Variant":  "Baseline",
+                        "LogicalReads":  608,
+                        "SessionReads":  608,
+                        "CpuMs":  16,
+                        "ElapsedMs":  14.8,
+                        "Plans":  1,
+                        "Sql":  "SELECT c.ClaimId, c.ClaimNumber, c.ServiceFromDate, c.StatusCode, c.BalanceAmount\nFROM dbo.Claims AS c\nORDER BY c.ServiceFromDate DESC, c.ClaimId DESC\nOFFSET 60000 ROWS FETCH NEXT 25 ROWS ONLY;"
+                    },
+                    {
+                        "Case":  6,
+                        "Name":  "Deep paging: 25 rows about 60,000 rows in (OFFSET vs keyset)",
+                        "Variant":  "Optimized",
+                        "LogicalReads":  3,
+                        "SessionReads":  3,
+                        "CpuMs":  0,
+                        "ElapsedMs":  0.4,
+                        "Plans":  1,
+                        "Sql":  "DECLARE @LastDate date = \u00272025-02-28\u0027, @LastClaimId int = 2147483647;  -- last row of the previous page\nSELECT TOP (25) c.ClaimId, c.ClaimNumber, c.ServiceFromDate, c.StatusCode, c.BalanceAmount\nFROM dbo.Claims AS c\nWHERE c.ServiceFromDate \u003c @LastDate OR (c.ServiceFromDate = @LastDate AND c.ClaimId \u003c @LastClaimId)\nORDER BY c.ServiceFromDate DESC, c.ClaimId DESC;"
+                    },
+                    {
+                        "Case":  7,
+                        "Name":  "Parameter sniffing: claim-number search reusing a plan compiled for a payer search",
+                        "Variant":  "Baseline",
+                        "LogicalReads":  307162,
+                        "SessionReads":  319683,
+                        "CpuMs":  219,
+                        "ElapsedMs":  236.2,
+                        "Plans":  1,
+                        "Sql":  "EXEC perf.usp_Claims_Search_Baseline @ClaimNumber = \u0027CLM000054321\u0027;"
+                    },
+                    {
+                        "Case":  7,
+                        "Name":  "Parameter sniffing: claim-number search reusing a plan compiled for a payer search",
+                        "Variant":  "Optimized",
+                        "LogicalReads":  20,
+                        "SessionReads":  20,
+                        "CpuMs":  0,
+                        "ElapsedMs":  1.1,
+                        "Plans":  2,
+                        "Sql":  "DECLARE @t int; EXEC dbo.usp_Claims_Search @ClaimNumber = \u0027CLM000054321\u0027, @TotalCount = @t OUTPUT;"
+                    },
+                    {
+                        "Case":  8,
+                        "Name":  "Charges for one month (YEAR()/MONTH() vs date range)",
+                        "Variant":  "Baseline",
+                        "LogicalReads":  702,
+                        "SessionReads":  702,
+                        "CpuMs":  16,
+                        "ElapsedMs":  22.3,
+                        "Plans":  1,
+                        "Sql":  "SELECT COUNT(*) AS Claims, SUM(TotalCharge) AS Charges FROM dbo.Claims WHERE YEAR(SubmittedDate) = 2025 AND MONTH(SubmittedDate) = 6;"
+                    },
+                    {
+                        "Case":  8,
+                        "Name":  "Charges for one month (YEAR()/MONTH() vs date range)",
+                        "Variant":  "Optimized",
+                        "LogicalReads":  23,
+                        "SessionReads":  23,
+                        "CpuMs":  0,
+                        "ElapsedMs":  1.1,
+                        "Plans":  1,
+                        "Sql":  "SELECT COUNT(*) AS Claims, SUM(TotalCharge) AS Charges FROM dbo.Claims WHERE SubmittedDate \u003e= \u00272025-06-01\u0027 AND SubmittedDate \u003c \u00272025-07-01\u0027;"
+                    },
+                    {
+                        "Case":  9,
+                        "Name":  "Claim aging as of 2026-06-30 (scalar UDF inlined by SQL Server vs set-based)",
+                        "Variant":  "Baseline",
+                        "LogicalReads":  681170,
+                        "SessionReads":  681170,
+                        "CpuMs":  1672,
+                        "ElapsedMs":  207.6,
+                        "Plans":  1,
+                        "Sql":  "EXEC perf.usp_Report_ClaimAging_InlinedUdf @AsOfDate = \u00272026-06-30\u0027;"
+                    },
+                    {
+                        "Case":  9,
+                        "Name":  "Claim aging as of 2026-06-30 (scalar UDF inlined by SQL Server vs set-based)",
+                        "Variant":  "Optimized",
+                        "LogicalReads":  3045,
+                        "SessionReads":  10453,
+                        "CpuMs":  686,
+                        "ElapsedMs":  260.5,
+                        "Plans":  4,
+                        "Sql":  "EXEC dbo.usp_Report_ClaimAging @AsOfDate = \u00272026-06-30\u0027;"
+                    }
+                ]
+}

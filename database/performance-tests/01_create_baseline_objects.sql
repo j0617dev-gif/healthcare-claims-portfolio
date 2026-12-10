@@ -117,3 +117,47 @@ BEGIN
     ORDER BY py.PayerName;
 END;
 GO
+
+/* -----------------------------------------------------------------------------
+   Baseline 2b: the same function and query with inlining allowed.
+   perf.fn_ClaimBalanceAsOf is eligible for scalar UDF inlining
+   (sys.sql_modules.is_inlineable = 1); only its INLINE = OFF option stops it.
+   This copy leaves inlining on, so the measurements show what SQL Server 2019+
+   recovers on its own compared with the set-based procedure.
+   ----------------------------------------------------------------------------- */
+CREATE OR ALTER FUNCTION perf.fn_ClaimBalanceAsOf_Inlineable (@ClaimId int, @AsOfDate date)
+RETURNS decimal(12,2)
+WITH INLINE = ON
+AS
+BEGIN
+    DECLARE @Charge decimal(12,2), @Paid decimal(12,2), @Adjusted decimal(12,2);
+    SELECT @Charge = TotalCharge FROM dbo.Claims WHERE ClaimId = @ClaimId;
+    SELECT @Paid = ISNULL(SUM(Amount), 0) FROM dbo.Payments WHERE ClaimId = @ClaimId AND PaymentDate <= @AsOfDate;
+    SELECT @Adjusted = ISNULL(SUM(Amount), 0) FROM dbo.Adjustments WHERE ClaimId = @ClaimId AND AdjustmentDate <= @AsOfDate;
+    RETURN @Charge - @Paid - @Adjusted;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE perf.usp_Report_ClaimAging_InlinedUdf
+    @AsOfDate date
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT py.PayerId, py.PayerName,
+           COUNT(*) AS OpenClaims,
+           SUM(CASE WHEN DATEDIFF(DAY, x.SubmittedDate, @AsOfDate) <= 30 THEN x.Balance ELSE 0 END) AS Days0To30,
+           SUM(CASE WHEN DATEDIFF(DAY, x.SubmittedDate, @AsOfDate) BETWEEN 31 AND 60 THEN x.Balance ELSE 0 END) AS Days31To60,
+           SUM(CASE WHEN DATEDIFF(DAY, x.SubmittedDate, @AsOfDate) BETWEEN 61 AND 90 THEN x.Balance ELSE 0 END) AS Days61To90,
+           SUM(CASE WHEN DATEDIFF(DAY, x.SubmittedDate, @AsOfDate) BETWEEN 91 AND 120 THEN x.Balance ELSE 0 END) AS Days91To120,
+           SUM(CASE WHEN DATEDIFF(DAY, x.SubmittedDate, @AsOfDate) > 120 THEN x.Balance ELSE 0 END) AS Over120,
+           SUM(x.Balance) AS TotalBalance
+    FROM (SELECT c.PayerId, c.SubmittedDate, perf.fn_ClaimBalanceAsOf_Inlineable(c.ClaimId, @AsOfDate) AS Balance
+          FROM dbo.Claims AS c
+          WHERE c.SubmittedDate <= @AsOfDate AND c.StatusCode <> 'Voided') AS x
+    JOIN dbo.InsurancePayers AS py ON py.PayerId = x.PayerId
+    WHERE x.Balance > 0
+    GROUP BY py.PayerId, py.PayerName
+    ORDER BY py.PayerName;
+END;
+GO

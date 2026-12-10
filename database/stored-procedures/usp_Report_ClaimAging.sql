@@ -43,9 +43,12 @@ BEGIN
     ELSE
         INSERT #Payers (PayerId) SELECT Id FROM dbo.fn_SplitIntList(@PayerIds);
 
-    /* Balance of every claim as of the date. Payments and adjustments are
-       aggregated once each (one pass over the covering indexes), then joined -
-       not looked up claim by claim. */
+    /* Open claims and their balance as of the date. Payments and adjustments
+       are aggregated once each (one pass over the covering indexes), then
+       joined - not looked up claim by claim. Only claims with a balance are
+       kept: most claims are paid off, and writing them to #Balances only to
+       delete them again took about 40% of this procedure's time
+       (docs/PERFORMANCE.md). */
     WITH PaidAsOf AS
     (
         SELECT p.ClaimId, SUM(p.Amount) AS Paid
@@ -59,22 +62,26 @@ BEGIN
         FROM dbo.Adjustments AS a
         WHERE a.AdjustmentDate <= @AsOfDate
         GROUP BY a.ClaimId
+    ),
+    ClaimBalances AS
+    (
+        SELECT c.ClaimId,
+               c.PayerId,
+               c.ProviderId,
+               c.TotalCharge - ISNULL(pa.Paid, 0) - ISNULL(ad.Adjusted, 0) AS Balance,
+               DATEDIFF(DAY, CASE WHEN @AgingBasis = 'Service' THEN c.ServiceFromDate ELSE c.SubmittedDate END,
+                        @AsOfDate) AS DaysOutstanding
+        FROM dbo.Claims AS c
+        JOIN #Payers AS fp ON fp.PayerId = c.PayerId
+        LEFT JOIN PaidAsOf AS pa ON pa.ClaimId = c.ClaimId
+        LEFT JOIN AdjustedAsOf AS ad ON ad.ClaimId = c.ClaimId
+        WHERE c.SubmittedDate <= @AsOfDate
+          AND c.StatusCode <> 'Voided'
     )
-    SELECT c.ClaimId,
-           c.PayerId,
-           c.ProviderId,
-           c.TotalCharge - ISNULL(pa.Paid, 0) - ISNULL(ad.Adjusted, 0) AS Balance,
-           DATEDIFF(DAY, CASE WHEN @AgingBasis = 'Service' THEN c.ServiceFromDate ELSE c.SubmittedDate END,
-                    @AsOfDate) AS DaysOutstanding
+    SELECT ClaimId, PayerId, ProviderId, Balance, DaysOutstanding
     INTO #Balances
-    FROM dbo.Claims AS c
-    JOIN #Payers AS fp ON fp.PayerId = c.PayerId
-    LEFT JOIN PaidAsOf AS pa ON pa.ClaimId = c.ClaimId
-    LEFT JOIN AdjustedAsOf AS ad ON ad.ClaimId = c.ClaimId
-    WHERE c.SubmittedDate <= @AsOfDate
-      AND c.StatusCode <> 'Voided';
-
-    DELETE #Balances WHERE Balance <= 0;
+    FROM ClaimBalances
+    WHERE Balance > 0;
 
     SELECT py.PayerId,
            py.PayerName,

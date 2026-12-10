@@ -11,7 +11,8 @@
        plans are reused for the same filter combination;
      * each filter combination gets its own plan, which can seek the right index.
    The sort column comes from an allow-list, never from caller text.
-   database/performance-tests/02_claim_search.sql compares this with the static version.
+   database/performance-tests/Measure-QueryPerformance.ps1 compares this with
+   the static version (perf.usp_Claims_Search_Baseline); see docs/PERFORMANCE.md.
 
    Error numbers: 50400 = invalid input (the API returns HTTP 400).
    ============================================================================= */

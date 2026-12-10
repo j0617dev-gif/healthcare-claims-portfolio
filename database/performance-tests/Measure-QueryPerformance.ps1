@@ -81,12 +81,16 @@ ORDER BY c.ServiceFromDate DESC, c.ClaimId DESC;
     @{ Name = 'Charges for one month (YEAR()/MONTH() vs date range)'
        Baseline  = "SELECT COUNT(*) AS Claims, SUM(TotalCharge) AS Charges FROM dbo.Claims WHERE YEAR(SubmittedDate) = 2025 AND MONTH(SubmittedDate) = 6;"
        Optimized = "SELECT COUNT(*) AS Claims, SUM(TotalCharge) AS Charges FROM dbo.Claims WHERE SubmittedDate >= '2025-06-01' AND SubmittedDate < '2025-07-01';" }
+    @{ Name = 'Claim aging as of 2026-06-30 (scalar UDF inlined by SQL Server vs set-based)'
+       Baseline  = "EXEC perf.usp_Report_ClaimAging_InlinedUdf @AsOfDate = '2026-06-30';"
+       Optimized = "EXEC dbo.usp_Report_ClaimAging @AsOfDate = '2026-06-30';" }
 )
 
 # Clears cached plans of the procedures under test before every case (development servers only).
 $resetSql = @"
 EXEC sys.sp_recompile N'perf.usp_Claims_Search_Baseline';
 EXEC sys.sp_recompile N'perf.usp_Report_ClaimAging_Baseline';
+EXEC sys.sp_recompile N'perf.usp_Report_ClaimAging_InlinedUdf';
 EXEC sys.sp_recompile N'dbo.usp_Claims_Search';
 EXEC sys.sp_recompile N'dbo.usp_Report_ClaimAging';
 "@
