@@ -284,10 +284,16 @@ It uses the SSRS REST API (`/api/v2.0`) as the current Windows user, or as
    source**, browse to `/Healthcare Claims/HealthcareClaims`, then **Apply**.
 5. Grant viewers access:
    - The SSRS *Browser* role on the folder.
-   - In the database, `EXECUTE` on the four procedures the reports call:
-     `dbo.usp_Report_ClaimAging`, `usp_Report_MonthlyRevenue`,
-     `usp_Report_DenialAnalysis` and `usp_Report_PayerList`.
-   - This repository does not create logins or roles.
+   - In the database, add the viewers (or a Windows group) to the
+     `claims_reporting` role. `database/deploy.ps1` creates it from
+     `database/security/010_roles_and_permissions.sql`, with `EXECUTE` on the
+     four procedures the reports call (`dbo.usp_Report_ClaimAging`,
+     `usp_Report_MonthlyRevenue`, `usp_Report_DenialAnalysis` and
+     `usp_Report_PayerList`) and no table access.
+   - The repository creates the role but not logins or database users. A smoke
+     test checks that a member of the role can execute exactly those four
+     procedures and see no tables. Running the reports through SSRS as such a
+     member has not been tried (no report server here).
 6. Run each report with its defaults. Then try a single payer, and a date range
    with no data, which should show the "No ... for the selected ..." message.
 

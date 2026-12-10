@@ -6,8 +6,9 @@
     Runs, in order:
       1. schema\*.sql             tables, types, views, functions
       2. stored-procedures\*.sql  CREATE OR ALTER, safe to rerun
-      3. seed-data\*.sql          reference data + synthetic data generator
-      4. indexes\*.sql            nonclustered indexes, built after the bulk load
+      3. security\*.sql           least-privilege roles (EXECUTE on procedures only)
+      4. seed-data\*.sql          reference data + synthetic data generator
+      5. indexes\*.sql            nonclustered indexes, built after the bulk load
 
     Uses sqlcmd (go-sqlcmd or the ODBC sqlcmd). Authentication:
       * Windows authentication by default.
@@ -18,7 +19,7 @@
 .EXAMPLE
     .\deploy.ps1 -Recreate
     .\deploy.ps1 -ServerInstance "localhost,14333" -SqlUser sa -Recreate      # Docker; set $env:SQLCMDPASSWORD first
-    .\deploy.ps1 -ProceduresOnly                                              # redeploy procedures only
+    .\deploy.ps1 -ProceduresOnly                                              # redeploy procedures and grants only
     .\deploy.ps1 -Recreate -ClaimCount 5000                                   # small data set for tests
 #>
 [CmdletBinding()]
@@ -104,8 +105,10 @@ $exists = (Invoke-SqlQuery "SELECT CASE WHEN DB_ID(N'$Database') IS NULL THEN 0 
 
 if ($ProceduresOnly) {
     if (-not $exists) { throw "Database $Database does not exist. Run without -ProceduresOnly first." }
-    Write-Host 'Redeploying stored procedures...' -ForegroundColor Cyan
+    Write-Host 'Redeploying stored procedures and grants...' -ForegroundColor Cyan
     Get-ChildItem (Join-Path $root 'stored-procedures') -Filter *.sql | Sort-Object Name |
+        ForEach-Object { Invoke-SqlFile $_.FullName $Database | Out-Null }
+    Get-ChildItem (Join-Path $root 'security') -Filter *.sql | Sort-Object Name |
         ForEach-Object { Invoke-SqlFile $_.FullName $Database | Out-Null }
     Write-Host ("Done in {0:n1}s." -f $totalTimer.Elapsed.TotalSeconds) -ForegroundColor Cyan
     return
@@ -127,6 +130,10 @@ $schemaFiles | Select-Object -Skip 1 | ForEach-Object { Invoke-SqlFile $_.FullNa
 
 Write-Host 'Stored procedures' -ForegroundColor Cyan
 Get-ChildItem (Join-Path $root 'stored-procedures') -Filter *.sql | Sort-Object Name |
+    ForEach-Object { Invoke-SqlFile $_.FullName $Database | Out-Null }
+
+Write-Host 'Security' -ForegroundColor Cyan
+Get-ChildItem (Join-Path $root 'security') -Filter *.sql | Sort-Object Name |
     ForEach-Object { Invoke-SqlFile $_.FullName $Database | Out-Null }
 
 Write-Host 'Seed data' -ForegroundColor Cyan

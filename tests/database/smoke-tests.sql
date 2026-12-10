@@ -292,6 +292,57 @@ DELETE dbo.Claims             WHERE ClaimId = @NewClaimId;
 INSERT @Results VALUES (N'Test data was cleaned up',
                         IIF(NOT EXISTS (SELECT 1 FROM dbo.Payments WHERE PaymentReference LIKE 'SMOKE-%'), 1, 0), NULL);
 
+/* ----------------------------------------------------------- permissions --- */
+/* The application roles (database/security) grant EXECUTE on procedures and
+   nothing else. Checked as a database user without a login, created and dropped
+   here. Under EXECUTE AS, sys.procedures and sys.tables list only the objects the
+   user has a permission on, so the counts are exactly what each role can reach. */
+DECLARE @Procs int, @Tables int, @Granted int, @TypeOk int, @ImportOk int;
+
+IF DATABASE_PRINCIPAL_ID(N'claims_api') IS NULL OR DATABASE_PRINCIPAL_ID(N'claims_reporting') IS NULL
+    INSERT @Results VALUES (N'Application roles exist', 0, N'run database/security/010_roles_and_permissions.sql');
+ELSE
+BEGIN
+    IF DATABASE_PRINCIPAL_ID(N'smoke_role_check') IS NOT NULL DROP USER smoke_role_check;
+    CREATE USER smoke_role_check WITHOUT LOGIN;
+
+    ALTER ROLE claims_api ADD MEMBER smoke_role_check;
+    EXECUTE AS USER = N'smoke_role_check';
+    SELECT @Procs = COUNT(*) FROM sys.procedures;
+    SELECT @Tables = COUNT(*) FROM sys.tables;
+    SELECT @Granted = COUNT(*) FROM (VALUES
+        (N'dbo.usp_Claims_Search'), (N'dbo.usp_Claim_GetById'), (N'dbo.usp_Claim_Create'), (N'dbo.usp_Claim_UpdateStatus'),
+        (N'dbo.usp_Payment_Process'), (N'dbo.usp_Claims_GetDenied'), (N'dbo.usp_Lookups_GetAll'), (N'dbo.usp_Patients_Search'),
+        (N'dbo.usp_Dashboard_GetSummary'), (N'dbo.usp_Report_ClaimAging'), (N'dbo.usp_Report_MonthlyRevenue'),
+        (N'dbo.usp_Report_DenialAnalysis'), (N'dbo.usp_ImportLogs_Search'), (N'dbo.usp_ImportLog_GetDetails')) AS p(Name)
+    WHERE HAS_PERMS_BY_NAME(p.Name, N'OBJECT', N'EXECUTE') = 1;
+    SET @TypeOk = HAS_PERMS_BY_NAME(N'dbo.ClaimLineInput', N'TYPE', N'EXECUTE');
+    SET @ImportOk = HAS_PERMS_BY_NAME(N'dbo.usp_Import_LoadClaims', N'OBJECT', N'EXECUTE');
+    REVERT;
+    ALTER ROLE claims_api DROP MEMBER smoke_role_check;
+
+    INSERT @Results VALUES (N'claims_api can execute exactly the 14 API procedures and the claim line type',
+        IIF(@Procs = 14 AND @Granted = 14 AND @TypeOk = 1 AND @ImportOk = 0, 1, 0),
+        CONCAT(@Procs, N' procedures visible, ', @Granted, N' of 14 expected, type ', @TypeOk, N', import ', @ImportOk));
+    INSERT @Results VALUES (N'claims_api has no direct table access', IIF(@Tables = 0, 1, 0), CONCAT(@Tables, N' tables visible'));
+
+    ALTER ROLE claims_reporting ADD MEMBER smoke_role_check;
+    EXECUTE AS USER = N'smoke_role_check';
+    SELECT @Procs = COUNT(*) FROM sys.procedures;
+    SELECT @Tables = COUNT(*) FROM sys.tables;
+    SELECT @Granted = COUNT(*) FROM (VALUES
+        (N'dbo.usp_Report_PayerList'), (N'dbo.usp_Report_ClaimAging'),
+        (N'dbo.usp_Report_MonthlyRevenue'), (N'dbo.usp_Report_DenialAnalysis')) AS p(Name)
+    WHERE HAS_PERMS_BY_NAME(p.Name, N'OBJECT', N'EXECUTE') = 1;
+    REVERT;
+    ALTER ROLE claims_reporting DROP MEMBER smoke_role_check;
+    DROP USER smoke_role_check;
+
+    INSERT @Results VALUES (N'claims_reporting can execute exactly the 4 report procedures and no tables',
+        IIF(@Procs = 4 AND @Granted = 4 AND @Tables = 0, 1, 0),
+        CONCAT(@Procs, N' procedures visible, ', @Granted, N' of 4 expected, ', @Tables, N' tables visible'));
+END;
+
 /* -------------------------------------------------------------- results --- */
 SELECT Id, CASE WHEN Passed = 1 THEN 'PASS' ELSE 'FAIL' END AS Result, TestName, Detail FROM @Results ORDER BY Id;
 

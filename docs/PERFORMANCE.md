@@ -240,6 +240,9 @@ They have not been investigated yet. They are the next candidates.
 - **RTM build.** SQL Server is the RTM build with no cumulative update.
 - **Small data set.** 100,006 claims. The ratios explain the mechanisms; they
   do not extrapolate to other sizes.
+- **Measured before a security change.** After these runs, `usp_Claims_Search`
+  gained `WITH EXECUTE AS OWNER` so the API's role needs only `EXECUTE` (see the
+  procedure header). The search cases have not been measured again since.
 - **Not measured yet:** API response times (that comes with the API), report
   execution time on a report server (no SSRS here), and `OPTION (RECOMPILE)` as
   an alternative to dynamic SQL.

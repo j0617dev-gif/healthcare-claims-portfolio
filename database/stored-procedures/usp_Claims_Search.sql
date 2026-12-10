@@ -11,6 +11,14 @@
        plans are reused for the same filter combination;
      * each filter combination gets its own plan, which can seek the right index.
    The sort column comes from an allow-list, never from caller text.
+
+   Permissions: dynamic SQL does not take part in ownership chaining, so it would
+   run with the caller's own permissions and the API's role (claims_api, EXECUTE
+   only) would need SELECT on five tables. WITH EXECUTE AS OWNER runs the
+   procedure, including the dynamic batch, as its owner instead. That is safe here
+   because the batch text is built only from fixed fragments and the allow-listed
+   sort column; every caller value is passed as a parameter. Verified by
+   tests/api/Run-ApiTests.ps1 -LeastPrivilegeLogin.
    database/performance-tests/Measure-QueryPerformance.ps1 compares this with
    the static version (perf.usp_Claims_Search_Baseline); see docs/PERFORMANCE.md.
 
@@ -34,6 +42,7 @@ CREATE OR ALTER PROCEDURE dbo.usp_Claims_Search
     @PageNumber     int           = 1,
     @PageSize       int           = 25,
     @TotalCount     int           = NULL OUTPUT
+WITH EXECUTE AS OWNER
 AS
 BEGIN
     SET NOCOUNT ON;
