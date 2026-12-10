@@ -217,8 +217,8 @@ Open insurance balances by payer, split into 0-30, 31-60, 61-90, 91-120 and over
     not the PDF.
 - **The SSRS web viewer has not been tried** with a keyboard, JAWS, NVDA or
   Narrator: parameter panel, toggles, document map and export menu. The
-  manual keyboard and screen reader procedure for the web app (planned for
-  `docs/ACCESSIBILITY.md`) applies to it too.
+  manual keyboard and screen reader procedure for the web app
+  ([ACCESSIBILITY.md](ACCESSIBILITY.md#manual-testing-still-to-do)) applies to it too.
 - **Chart text is 8 pt.** It is a supplementary label size; table text is 9 pt.
   Users who need larger text can zoom the web viewer, or use the Excel export.
 

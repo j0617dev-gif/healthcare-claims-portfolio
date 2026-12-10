@@ -243,7 +243,7 @@ They have not been investigated yet. They are the next candidates.
 - **Measured before a security change.** After these runs, `usp_Claims_Search`
   gained `WITH EXECUTE AS OWNER` so the API's role needs only `EXECUTE` (see the
   procedure header). The search cases have not been measured again since.
-- **Not measured yet:** API response times (that comes with the API), report
+- **Not measured yet:** API and web page response times, report
   execution time on a report server (no SSRS here), and `OPTION (RECOMPILE)` as
   an alternative to dynamic SQL.
 
