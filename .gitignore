@@ -37,6 +37,8 @@ playwright/.cache/
 reporting/**/bin/
 etl/**/bin/
 etl/**/obj/
+# Rendered by tests/reporting/ReportRenderCheck; selected pages are copied to screenshots/.
+tests/reporting/output/
 
 # ---- SQL Server ----
 # Execution plans are committed on purpose under database/performance-tests/results/.

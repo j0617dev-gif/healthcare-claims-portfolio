@@ -1,4 +1,4 @@
-﻿/* =============================================================================
+/* =============================================================================
    tests/database/smoke-tests.sql
 
    Database smoke tests: data invariants plus every stored procedure, including
@@ -138,19 +138,25 @@ INSERT @Results VALUES (N'Monthly revenue: LAG and moving average use months bef
 
 DECLARE @Denials TABLE (PayerId int, PayerName nvarchar(100), PayerType varchar(20), ClaimsSubmitted int, ChargesSubmitted decimal(14,2),
                         ClaimsDenied int, DeniedCharges decimal(14,2), DenialRatePct decimal(5,1), ClaimsAppealed int,
-                        ClaimsOverturned int, OverturnRatePct decimal(5,1), StillDenied int, StillDeniedBalance decimal(14,2),
+                        AppealsOverturned int, AppealOverturnRatePct decimal(5,1), ClaimsRecovered int, DenialRecoveryRatePct decimal(5,1),
+                        StillDenied int, StillDeniedBalance decimal(14,2),
                         DenialRateRank bigint);
 INSERT @Denials EXEC dbo.usp_Report_DenialAnalysis @FromDate = '2025-01-01', @ToDate = '2025-12-31';
 SELECT @n = SUM(ClaimsDenied) FROM @Denials;
 INSERT @Results VALUES (N'Denial analysis totals match the claims table',
                         IIF(@n = (SELECT COUNT(*) FROM dbo.Claims WHERE SubmittedDate BETWEEN '2025-01-01' AND '2025-12-31'
                                   AND StatusCode <> 'Voided' AND DenialReasonCode IS NOT NULL), 1, 0), CONCAT(@n, N' denied'));
+SELECT @n = COUNT(*) FROM @Denials
+WHERE AppealsOverturned > ClaimsAppealed OR ClaimsAppealed > ClaimsDenied OR ClaimsRecovered > ClaimsDenied
+   OR AppealsOverturned > ClaimsRecovered OR StillDenied > ClaimsDenied;
+INSERT @Results VALUES (N'Denial analysis: overturned <= appealed <= denied, recovered <= denied', IIF(@n = 0, 1, 0), CONCAT(@n, N' payer rows inconsistent'));
 
 BEGIN TRY
     EXEC dbo.usp_Report_DenialAnalysis @FromDate = '2025-01-01', @ToDate = '2025-12-31', @Detail = 'Reason';
     EXEC dbo.usp_Dashboard_GetSummary;
     EXEC dbo.usp_Lookups_GetAll;
     EXEC dbo.usp_Lookups_GetStatusTransitions;
+    EXEC dbo.usp_Report_PayerList;
     EXEC dbo.usp_Patients_Search @SearchText = N'Patel, A';
     EXEC dbo.usp_Claims_GetDenied @PayerId = 3, @TotalCount = @Total OUTPUT;
     EXEC dbo.usp_Claim_GetById @ClaimId = 1;

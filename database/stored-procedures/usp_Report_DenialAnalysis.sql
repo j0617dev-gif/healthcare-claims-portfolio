@@ -1,14 +1,21 @@
-﻿/* =============================================================================
+/* =============================================================================
    dbo.usp_Report_DenialAnalysis
    Denial rates and reasons for claims submitted in a date range.
 
    A claim counts as "denied" if it was denied at any point (DenialReasonCode is
-   set), even if it was later appealed and paid. "Overturned" means it was
-   denied and is now Paid or PartiallyPaid.
+   set), even if it was later appealed and paid.
+
+   Two different "denial came back" measures:
+     AppealsOverturned / AppealOverturnRatePct
+         appealed (status history has 'Appealed') and now Paid or PartiallyPaid,
+         divided by claims appealed: how often appeals succeed.
+     ClaimsRecovered / DenialRecoveryRatePct
+         denied and now Paid or PartiallyPaid by any route (appeal, or a
+         corrected claim resubmitted without an appeal), divided by claims denied.
 
    @Detail = 'Payer'  -> one row per payer: submitted, denied, denial rate,
-                         appealed (from status history), overturned, and the
-                         payer's rank by denial rate.
+                         appeals and their outcome, recovery, and the payer's
+                         rank by denial rate.
    @Detail = 'Reason' -> one row per payer + denial reason, with the reason's
                          share of that payer's denials and its rank within the
                          payer (DENSE_RANK) - used by the SSRS drill-down.
@@ -65,8 +72,10 @@ BEGIN
                    SUM(CASE WHEN s.StatusCode = 'Denied' THEN 1 ELSE 0 END) AS StillDenied,
                    SUM(CASE WHEN s.StatusCode = 'Denied' THEN s.BalanceAmount ELSE 0 END) AS StillDeniedBalance,
                    SUM(s.WasAppealed) AS ClaimsAppealed,
+                   SUM(CASE WHEN s.WasAppealed = 1 AND s.StatusCode IN ('Paid', 'PartiallyPaid')
+                            THEN 1 ELSE 0 END) AS AppealsOverturned,
                    SUM(CASE WHEN s.DenialReasonCode IS NOT NULL AND s.StatusCode IN ('Paid', 'PartiallyPaid')
-                            THEN 1 ELSE 0 END) AS ClaimsOverturned
+                            THEN 1 ELSE 0 END) AS ClaimsRecovered
             FROM #Scope AS s
             GROUP BY s.PayerId
         )
@@ -79,8 +88,10 @@ BEGIN
                t.DeniedCharges,
                CAST(100.0 * t.ClaimsDenied / NULLIF(t.ClaimsSubmitted, 0) AS decimal(5,1)) AS DenialRatePct,
                t.ClaimsAppealed,
-               t.ClaimsOverturned,
-               CAST(100.0 * t.ClaimsOverturned / NULLIF(t.ClaimsDenied, 0) AS decimal(5,1)) AS OverturnRatePct,
+               t.AppealsOverturned,
+               CAST(100.0 * t.AppealsOverturned / NULLIF(t.ClaimsAppealed, 0) AS decimal(5,1)) AS AppealOverturnRatePct,
+               t.ClaimsRecovered,
+               CAST(100.0 * t.ClaimsRecovered / NULLIF(t.ClaimsDenied, 0) AS decimal(5,1)) AS DenialRecoveryRatePct,
                t.StillDenied,
                t.StillDeniedBalance,
                RANK() OVER (ORDER BY 1.0 * t.ClaimsDenied / NULLIF(t.ClaimsSubmitted, 0) DESC) AS DenialRateRank

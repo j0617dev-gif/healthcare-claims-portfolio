@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared data source for the reports (Visual Studio / Report Builder format).
+     Windows authentication; no credentials are stored in this file.
+     Deploy-Reports.ps1 creates the same data source on the report server. -->
+<RptDataSource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Name="HealthcareClaims">
+  <ConnectionProperties>
+    <Extension>SQL</Extension>
+    <ConnectString>Data Source=localhost;Initial Catalog=HealthcareClaims</ConnectString>
+    <IntegratedSecurity>true</IntegratedSecurity>
+  </ConnectionProperties>
+  <DataSourceID>7c1e4b52-0a6f-4d8e-9b3a-5f2c8d1e6a47</DataSourceID>
+</RptDataSource>
