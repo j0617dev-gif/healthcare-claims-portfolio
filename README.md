@@ -98,6 +98,11 @@ You need Windows or Linux with: SQL Server 2022 (Developer Edition, or the Linux
 container image), the .NET 10 SDK, Node.js 24, PowerShell, and `sqlcmd`. SSIS and SSRS
 need Windows; see [docs/ETL.md](docs/ETL.md) and [docs/REPORTING.md](docs/REPORTING.md).
 
+```powershell
+git clone https://github.com/j0617dev-gif/healthcare-claims-portfolio.git
+cd healthcare-claims-portfolio
+```
+
 **1. Database** with 100,000 synthetic claims. The data covers service dates from
 2024-01-01 to 2026-11-30, a fixed end so that every deployment produces the same data
 (`deploy.ps1 -DataEndDate` changes the end). After that date the dashboard's
