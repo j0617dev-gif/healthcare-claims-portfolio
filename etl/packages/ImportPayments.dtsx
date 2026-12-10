@@ -1,0 +1,2896 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="12/10/2026 1:13:12 PM"
+  DTS:CreationName="Microsoft.Package"
+  DTS:CreatorComputerName="build"
+  DTS:CreatorName="Build-SsisPackages.ps1"
+  DTS:Description="Imports payer remittance lines from a CSV file: stage, validate, post. Portfolio demonstration with synthetic data."
+  DTS:DTSID="{C1F95639-E269-4E81-8707-1A11DF1F5BBA}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="16.0.1000.6"
+  DTS:LocaleID="1033"
+  DTS:ObjectName="ImportPayments"
+  DTS:ProtectionLevel="0"
+  DTS:VersionGUID="{1B8FD10E-C079-40DF-A6CF-89F648A02825}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[HealthcareClaims]"
+      DTS:CreationName="OLEDB"
+      DTS:Description="HealthcareClaims database (Windows authentication). Server and database come from variables."
+      DTS:DTSID="{24F77E5C-E862-4546-8699-3BAEE9252B2A}"
+      DTS:ObjectName="HealthcareClaims">
+      <DTS:PropertyExpression
+        DTS:Name="InitialCatalog">@[User::DatabaseName]</DTS:PropertyExpression>
+      <DTS:PropertyExpression
+        DTS:Name="ServerName">@[User::ServerName]</DTS:PropertyExpression>
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectRetryCount="1"
+          DTS:ConnectRetryInterval="5"
+          DTS:ConnectionString="Data Source=localhost;Initial Catalog=HealthcareClaims;Provider=MSOLEDBSQL;Integrated Security=SSPI;Application Name=HealthcareClaims ETL;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[PaymentsFile]"
+      DTS:CreationName="FLATFILE"
+      DTS:DelayValidation="True"
+      DTS:Description="Comma-separated file with a header row; the path comes from User::SourceFilePath."
+      DTS:DTSID="{1A1891E4-3DC0-48C6-9DB1-4A6995E04E34}"
+      DTS:ObjectName="PaymentsFile">
+      <DTS:PropertyExpression
+        DTS:Name="ConnectionString">@[User::SourceFilePath]</DTS:PropertyExpression>
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:Format="Delimited"
+          DTS:LocaleID="1033"
+          DTS:HeaderRowDelimiter="_x000D__x000A_"
+          DTS:ColumnNamesInFirstDataRow="True"
+          DTS:RowDelimiter=""
+          DTS:TextQualifier="_x0022_"
+          DTS:CodePage="1252"
+          DTS:ConnectionString="C:\HealthcareClaims\Inbound\payments.csv">
+          <DTS:FlatFileColumns>
+            <DTS:FlatFileColumn
+              DTS:ColumnType="Delimited"
+              DTS:ColumnDelimiter="_x002C_"
+              DTS:MaximumWidth="50"
+              DTS:DataType="129"
+              DTS:TextQualified="True"
+              DTS:ObjectName="PaymentReference"
+              DTS:DTSID="{26EEEDFE-AEAC-47E4-83FC-223A95338566}"
+              DTS:CreationName="" />
+            <DTS:FlatFileColumn
+              DTS:ColumnType="Delimited"
+              DTS:ColumnDelimiter="_x002C_"
+              DTS:MaximumWidth="50"
+              DTS:DataType="129"
+              DTS:TextQualified="True"
+              DTS:ObjectName="ClaimNumber"
+              DTS:DTSID="{E81B779B-AFBF-4328-A3B0-B7CB0B486F2B}"
+              DTS:CreationName="" />
+            <DTS:FlatFileColumn
+              DTS:ColumnType="Delimited"
+              DTS:ColumnDelimiter="_x002C_"
+              DTS:MaximumWidth="50"
+              DTS:DataType="129"
+              DTS:TextQualified="True"
+              DTS:ObjectName="PayerCode"
+              DTS:DTSID="{0AA5ABB3-5F62-40F3-B8E0-3BED559BE4D8}"
+              DTS:CreationName="" />
+            <DTS:FlatFileColumn
+              DTS:ColumnType="Delimited"
+              DTS:ColumnDelimiter="_x002C_"
+              DTS:MaximumWidth="50"
+              DTS:DataType="129"
+              DTS:TextQualified="True"
+              DTS:ObjectName="PaymentDate"
+              DTS:DTSID="{9A4F360B-CC70-449F-9E8C-9240FF9CAA51}"
+              DTS:CreationName="" />
+            <DTS:FlatFileColumn
+              DTS:ColumnType="Delimited"
+              DTS:ColumnDelimiter="_x002C_"
+              DTS:MaximumWidth="50"
+              DTS:DataType="129"
+              DTS:TextQualified="True"
+              DTS:ObjectName="PaidAmount"
+              DTS:DTSID="{DA6C09AA-98A8-4FD4-8A37-D794A404CE35}"
+              DTS:CreationName="" />
+            <DTS:FlatFileColumn
+              DTS:ColumnType="Delimited"
+              DTS:ColumnDelimiter="_x002C_"
+              DTS:MaximumWidth="50"
+              DTS:DataType="129"
+              DTS:TextQualified="True"
+              DTS:ObjectName="AdjustmentReasonCode"
+              DTS:DTSID="{EE64E7EA-97EF-4DB6-BA89-584831ABBD65}"
+              DTS:CreationName="" />
+            <DTS:FlatFileColumn
+              DTS:ColumnType="Delimited"
+              DTS:ColumnDelimiter="_x002C_"
+              DTS:MaximumWidth="50"
+              DTS:DataType="129"
+              DTS:TextQualified="True"
+              DTS:ObjectName="AdjustmentAmount"
+              DTS:DTSID="{7A8EC782-1390-49AA-9769-880AA7BB1707}"
+              DTS:CreationName="" />
+            <DTS:FlatFileColumn
+              DTS:ColumnType="Delimited"
+              DTS:ColumnDelimiter="_x000D__x000A_"
+              DTS:MaximumWidth="50"
+              DTS:DataType="129"
+              DTS:TextQualified="True"
+              DTS:ObjectName="PaymentMethod"
+              DTS:DTSID="{3CC2B6A5-980B-4786-BA15-3291FDF73D6C}"
+              DTS:CreationName="" />
+          </DTS:FlatFileColumns>
+        </DTS:ConnectionManager>
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:Variables>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:Description="Database name."
+      DTS:DTSID="{6EC17A61-7DF8-4C09-9720-698BAEBE7296}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="DatabaseName">
+      <DTS:VariableValue
+        DTS:DataType="8">HealthcareClaims</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:Description="True processes a file that was already loaded. Existing rows are still skipped."
+      DTS:DTSID="{B6D4BB23-38BC-41A5-953F-6BEF6FF36702}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="ForceReload">
+      <DTS:VariableValue
+        DTS:DataType="11">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:Description="Set by 'Start import log'; written to every staged and rejected row."
+      DTS:DTSID="{F3974199-9289-4016-A817-E645E38A0A06}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="ImportLogId">
+      <DTS:VariableValue
+        DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:Description="Set by 'Start import log'; true stops the package after logging a Skipped run."
+      DTS:DTSID="{CA4AFD19-5522-46B5-828A-5F39D321AC25}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="IsAlreadyLoaded">
+      <DTS:VariableValue
+        DTS:DataType="11">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:Description="SQL Server instance of the HealthcareClaims database."
+      DTS:DTSID="{16DD3D48-1077-4141-95AD-49135396F68F}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="ServerName">
+      <DTS:VariableValue
+        DTS:DataType="8">localhost</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:Description="Full path of the file to import. Set with DTExec /Set."
+      DTS:DTSID="{625408C2-11FA-44BF-8EDB-A2B613BA1AC0}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="SourceFilePath">
+      <DTS:VariableValue
+        DTS:DataType="8">C:\HealthcareClaims\Inbound\payments.csv</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\Load valid rows"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Inserts the valid rows in one transaction and completes the import log."
+      DTS:DTSID="{6B41C816-278D-4578-8F86-03A0E00CCDAD}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Load valid rows"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{24F77E5C-E862-4546-8699-3BAEE9252B2A}"
+          SQLTask:SqlStatementSource="EXEC dbo.usp_Import_LoadPayments @ImportLogId = ?;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="0"
+            SQLTask:DtsVariableName="User::ImportLogId"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Stage rows"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:DelayValidation="True"
+      DTS:Description="Reads the file, checks required fields and reference data, writes good rows to staging and rejected rows to dbo.ImportErrors."
+      DTS:DTSID="{02B9B2D5-4F67-43EC-BCDA-ECAB9989ADBC}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Stage rows"
+      DTS:TaskContact="Performs high-performance data extraction, transformation and loading;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="Package\Stage rows\Add run details"
+              componentClassID="Microsoft.DerivedColumn"
+              contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="Adds the import run id and ErrorSource = Pipeline."
+              name="Add run details"
+              usesDispositions="true">
+              <inputs>
+                <input
+                  refId="Package\Stage rows\Add run details.Inputs[Derived Column Input]"
+                  description="Input to the Derived Column Transformation"
+                  name="Derived Column Input">
+                  <externalMetadataColumns />
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\Stage rows\Add run details.Outputs[Derived Column Output]"
+                  description="Default Output of the Derived Column Transformation"
+                  exclusionGroup="1"
+                  name="Derived Column Output"
+                  synchronousInputId="Package\Stage rows\Add run details.Inputs[Derived Column Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Add run details.Outputs[Derived Column Output].Columns[ImportLogId]"
+                      dataType="i4"
+                      errorRowDisposition="FailComponent"
+                      lineageId="Package\Stage rows\Add run details.Outputs[Derived Column Output].Columns[ImportLogId]"
+                      name="ImportLogId"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">@[User::ImportLogId]</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">@[User::ImportLogId]</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Add run details.Outputs[Derived Column Output].Columns[ErrorSource]"
+                      codePage="1252"
+                      dataType="str"
+                      errorRowDisposition="FailComponent"
+                      length="10"
+                      lineageId="Package\Stage rows\Add run details.Outputs[Derived Column Output].Columns[ErrorSource]"
+                      name="ErrorSource"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_STR,10,1252)"Pipeline"</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">(DT_STR,10,1252)"Pipeline"</property>
+                      </properties>
+                    </outputColumn>
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+                <output
+                  refId="Package\Stage rows\Add run details.Outputs[Derived Column Error Output]"
+                  description="Error Output of the Derived Column Transformation"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="Derived Column Error Output"
+                  synchronousInputId="Package\Stage rows\Add run details.Inputs[Derived Column Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Add run details.Outputs[Derived Column Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Add run details.Outputs[Derived Column Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\Stage rows\Add run details.Outputs[Derived Column Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Add run details.Outputs[Derived Column Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\Stage rows\Check required fields"
+              componentClassID="Microsoft.ConditionalSplit"
+              contactInfo="Conditional Split;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="Rows with an empty required field are rejected here."
+              name="Check required fields"
+              usesDispositions="true">
+              <inputs>
+                <input
+                  refId="Package\Stage rows\Check required fields.Inputs[Conditional Split Input]"
+                  description="Input to the Conditional Split Transformation"
+                  name="Conditional Split Input">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\Stage rows\Check required fields.Inputs[Conditional Split Input].Columns[PaymentReference_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="PaymentReference_Clean"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentReference_Clean]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Check required fields.Inputs[Conditional Split Input].Columns[ClaimNumber_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="ClaimNumber_Clean"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[ClaimNumber_Clean]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Check required fields.Inputs[Conditional Split Input].Columns[PayerCode_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="PayerCode_Clean"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PayerCode_Clean]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Check required fields.Inputs[Conditional Split Input].Columns[PaymentDate_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="PaymentDate_Clean"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentDate_Clean]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Check required fields.Inputs[Conditional Split Input].Columns[PaidAmount_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="PaidAmount_Clean"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaidAmount_Clean]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Check required fields.Inputs[Conditional Split Input].Columns[PaymentMethod_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="PaymentMethod_Clean"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentMethod_Clean]" />
+                  </inputColumns>
+                  <externalMetadataColumns />
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\Stage rows\Check required fields.Outputs[Missing required field]"
+                  description="Output 1 of the Conditional Split Transformation"
+                  errorOrTruncationOperation="Computation"
+                  errorRowDisposition="FailComponent"
+                  exclusionGroup="1"
+                  name="Missing required field"
+                  synchronousInputId="Package\Stage rows\Check required fields.Inputs[Conditional Split Input]"
+                  truncationRowDisposition="FailComponent">
+                  <properties>
+                    <property
+                      containsID="true"
+                      dataType="System.String"
+                      description="Specifies the expression. This expression version uses lineage identifiers instead of column names."
+                      name="Expression">ISNULL(#{Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentReference_Clean]}) || ISNULL(#{Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[ClaimNumber_Clean]}) || ISNULL(#{Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PayerCode_Clean]}) || ISNULL(#{Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentDate_Clean]}) || ISNULL(#{Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaidAmount_Clean]}) || ISNULL(#{Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentMethod_Clean]})</property>
+                    <property
+                      containsID="true"
+                      dataType="System.String"
+                      description="Specifies the friendly version of the expression. This expression version uses column names."
+                      expressionType="Notify"
+                      name="FriendlyExpression">ISNULL([PaymentReference_Clean]) || ISNULL([ClaimNumber_Clean]) || ISNULL([PayerCode_Clean]) || ISNULL([PaymentDate_Clean]) || ISNULL([PaidAmount_Clean]) || ISNULL([PaymentMethod_Clean])</property>
+                    <property
+                      dataType="System.Int32"
+                      description="Specifies the position of the condition in the list of conditions that the transformation evaluates. The evaluation order is from the lowest to the highest value."
+                      name="EvaluationOrder">0</property>
+                  </properties>
+                  <externalMetadataColumns />
+                </output>
+                <output
+                  refId="Package\Stage rows\Check required fields.Outputs[Complete rows]"
+                  description="Default Output of the Conditional Split Transformation"
+                  exclusionGroup="1"
+                  name="Complete rows"
+                  synchronousInputId="Package\Stage rows\Check required fields.Inputs[Conditional Split Input]">
+                  <properties>
+                    <property
+                      dataType="System.Boolean"
+                      name="IsDefaultOut">true</property>
+                  </properties>
+                  <externalMetadataColumns />
+                </output>
+                <output
+                  refId="Package\Stage rows\Check required fields.Outputs[Conditional Split Error Output]"
+                  description="Error Output of the Conditional Split Transformation"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="Conditional Split Error Output"
+                  synchronousInputId="Package\Stage rows\Check required fields.Inputs[Conditional Split Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Check required fields.Outputs[Conditional Split Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Check required fields.Outputs[Conditional Split Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\Stage rows\Check required fields.Outputs[Conditional Split Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Check required fields.Outputs[Conditional Split Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\Stage rows\Claim exists"
+              componentClassID="Microsoft.Lookup"
+              contactInfo="Lookup;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;6"
+              description="Full-cache existence check: SELECT CAST(ClaimNumber AS nvarchar(50)) AS ClaimNumber FROM dbo.Claims;"
+              name="Claim exists"
+              usesDispositions="true"
+              version="6">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Specifies the SQL statement that generates the lookup table."
+                  expressionType="Notify"
+                  name="SqlCommand"
+                  UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor">SELECT CAST(ClaimNumber AS nvarchar(50)) AS ClaimNumber FROM dbo.Claims;</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies a SQL statement that uses parameters to generate the lookup table."
+                  expressionType="Notify"
+                  name="SqlCommandParam"
+                  UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor"></property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the type of connection used to access the reference dataset."
+                  name="ConnectionType"
+                  typeConverter="LookupConnectionType">0</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the cache type of the lookup table."
+                  name="CacheType"
+                  typeConverter="CacheType">0</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies how the Lookup transformation handles rows without matching entries in the reference data set."
+                  name="NoMatchBehavior"
+                  typeConverter="LookupNoMatchBehavior">1</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the percentage of the cache that is allocated for rows with no matching entries in the reference dataset."
+                  name="NoMatchCachePercentage">0</property>
+                <property
+                  dataType="System.Int32"
+                  description="Maximum Memory Usage for Reference Cache on a 32 bit platform."
+                  name="MaxMemoryUsage">25</property>
+                <property
+                  dataType="System.Int64"
+                  description="Maximum Memory Usage for Reference Cache on a 64 bit platform."
+                  name="MaxMemoryUsage64">25</property>
+                <property
+                  dataType="System.String"
+                  description="Indicates whether to reference metadata in an XML format."
+                  name="ReferenceMetadataXml">&lt;referenceMetadata&gt;&lt;referenceColumns&gt;&lt;referenceColumn name="ClaimNumber" dataType="DT_WSTR" length="50" precision="0" scale="0" codePage="0"/&gt;&lt;/referenceColumns&gt;&lt;/referenceMetadata&gt;</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Specifies the list of lineage identifiers that map to the parameters that the SQL statement in the SQLCommand property uses. Entries in the list are separated by semicolons."
+                  name="ParameterMap"></property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the column code page to use when code page information is unavailable from the data source."
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Determines whether duplicate keys in the reference data should be treated as errors when full cache mode is used."
+                  name="TreatDuplicateKeysAsError">false</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\Stage rows\Claim exists.Connections[OleDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[HealthcareClaims]"
+                  connectionManagerRefId="Package.ConnectionManagers[HealthcareClaims]"
+                  description="Connection manager used to access lookup data."
+                  name="OleDbConnection" />
+              </connections>
+              <inputs>
+                <input
+                  refId="Package\Stage rows\Claim exists.Inputs[Lookup Input]"
+                  name="Lookup Input">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\Stage rows\Claim exists.Inputs[Lookup Input].Columns[ClaimNumber_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="ClaimNumber_Clean"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[ClaimNumber_Clean]">
+                      <properties>
+                        <property
+                          dataType="System.String"
+                          description="Specifies the column in the reference table that a column joins."
+                          name="JoinToReferenceColumn">ClaimNumber</property>
+                        <property
+                          dataType="System.Null"
+                          description="Specifies the column in the reference table from which a column is copied."
+                          name="CopyFromReferenceColumn" />
+                      </properties>
+                    </inputColumn>
+                  </inputColumns>
+                  <externalMetadataColumns />
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\Stage rows\Claim exists.Outputs[Lookup Match Output]"
+                  errorOrTruncationOperation="Lookup"
+                  exclusionGroup="1"
+                  name="Lookup Match Output"
+                  synchronousInputId="Package\Stage rows\Claim exists.Inputs[Lookup Input]">
+                  <externalMetadataColumns />
+                </output>
+                <output
+                  refId="Package\Stage rows\Claim exists.Outputs[Lookup No Match Output]"
+                  description="The Lookup output that handles rows with no matching entries in the reference dataset. Use this output when the NoMatchBehavior property is set to &quot;Send rows with no matching entries to the no match output.&quot;"
+                  exclusionGroup="1"
+                  name="Lookup No Match Output"
+                  synchronousInputId="Package\Stage rows\Claim exists.Inputs[Lookup Input]">
+                  <externalMetadataColumns />
+                </output>
+                <output
+                  refId="Package\Stage rows\Claim exists.Outputs[Lookup Error Output]"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="Lookup Error Output"
+                  synchronousInputId="Package\Stage rows\Claim exists.Inputs[Lookup Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Claim exists.Outputs[Lookup Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Claim exists.Outputs[Lookup Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\Stage rows\Claim exists.Outputs[Lookup Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Claim exists.Outputs[Lookup Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\Stage rows\Clean values"
+              componentClassID="Microsoft.DerivedColumn"
+              contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="Trims every value, turns blanks into NULL and upper-cases lookup keys."
+              name="Clean values"
+              usesDispositions="true">
+              <inputs>
+                <input
+                  refId="Package\Stage rows\Clean values.Inputs[Derived Column Input]"
+                  description="Input to the Derived Column Transformation"
+                  name="Derived Column Input">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\Stage rows\Clean values.Inputs[Derived Column Input].Columns[PaymentReference]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="50"
+                      cachedName="PaymentReference"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentReference]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Clean values.Inputs[Derived Column Input].Columns[ClaimNumber]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="50"
+                      cachedName="ClaimNumber"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[ClaimNumber]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Clean values.Inputs[Derived Column Input].Columns[PayerCode]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="50"
+                      cachedName="PayerCode"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PayerCode]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Clean values.Inputs[Derived Column Input].Columns[PaymentDate]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="50"
+                      cachedName="PaymentDate"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentDate]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Clean values.Inputs[Derived Column Input].Columns[PaidAmount]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="50"
+                      cachedName="PaidAmount"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaidAmount]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Clean values.Inputs[Derived Column Input].Columns[AdjustmentReasonCode]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="50"
+                      cachedName="AdjustmentReasonCode"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[AdjustmentReasonCode]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Clean values.Inputs[Derived Column Input].Columns[AdjustmentAmount]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="50"
+                      cachedName="AdjustmentAmount"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[AdjustmentAmount]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Clean values.Inputs[Derived Column Input].Columns[PaymentMethod]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="50"
+                      cachedName="PaymentMethod"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentMethod]" />
+                  </inputColumns>
+                  <externalMetadataColumns />
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\Stage rows\Clean values.Outputs[Derived Column Output]"
+                  description="Default Output of the Derived Column Transformation"
+                  exclusionGroup="1"
+                  name="Derived Column Output"
+                  synchronousInputId="Package\Stage rows\Clean values.Inputs[Derived Column Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentReference_Clean]"
+                      dataType="wstr"
+                      errorRowDisposition="FailComponent"
+                      length="50"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentReference_Clean]"
+                      name="PaymentReference_Clean"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentReference]},"")) == "" ? NULL(DT_WSTR,50) : TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentReference]},""))</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">TRIM(REPLACENULL((DT_WSTR,50)[PaymentReference],"")) == "" ? NULL(DT_WSTR,50) : TRIM(REPLACENULL((DT_WSTR,50)[PaymentReference],""))</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[ClaimNumber_Clean]"
+                      dataType="wstr"
+                      errorRowDisposition="FailComponent"
+                      length="50"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[ClaimNumber_Clean]"
+                      name="ClaimNumber_Clean"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[ClaimNumber]},"")) == "" ? NULL(DT_WSTR,50) : UPPER(TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[ClaimNumber]},"")))</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">TRIM(REPLACENULL((DT_WSTR,50)[ClaimNumber],"")) == "" ? NULL(DT_WSTR,50) : UPPER(TRIM(REPLACENULL((DT_WSTR,50)[ClaimNumber],"")))</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PayerCode_Clean]"
+                      dataType="wstr"
+                      errorRowDisposition="FailComponent"
+                      length="50"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PayerCode_Clean]"
+                      name="PayerCode_Clean"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PayerCode]},"")) == "" ? NULL(DT_WSTR,50) : UPPER(TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PayerCode]},"")))</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">TRIM(REPLACENULL((DT_WSTR,50)[PayerCode],"")) == "" ? NULL(DT_WSTR,50) : UPPER(TRIM(REPLACENULL((DT_WSTR,50)[PayerCode],"")))</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentDate_Clean]"
+                      dataType="wstr"
+                      errorRowDisposition="FailComponent"
+                      length="50"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentDate_Clean]"
+                      name="PaymentDate_Clean"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentDate]},"")) == "" ? NULL(DT_WSTR,50) : TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentDate]},""))</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">TRIM(REPLACENULL((DT_WSTR,50)[PaymentDate],"")) == "" ? NULL(DT_WSTR,50) : TRIM(REPLACENULL((DT_WSTR,50)[PaymentDate],""))</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaidAmount_Clean]"
+                      dataType="wstr"
+                      errorRowDisposition="FailComponent"
+                      length="50"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaidAmount_Clean]"
+                      name="PaidAmount_Clean"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaidAmount]},"")) == "" ? NULL(DT_WSTR,50) : TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaidAmount]},""))</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">TRIM(REPLACENULL((DT_WSTR,50)[PaidAmount],"")) == "" ? NULL(DT_WSTR,50) : TRIM(REPLACENULL((DT_WSTR,50)[PaidAmount],""))</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[AdjustmentReasonCode_Clean]"
+                      dataType="wstr"
+                      errorRowDisposition="FailComponent"
+                      length="50"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[AdjustmentReasonCode_Clean]"
+                      name="AdjustmentReasonCode_Clean"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[AdjustmentReasonCode]},"")) == "" ? NULL(DT_WSTR,50) : UPPER(TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[AdjustmentReasonCode]},"")))</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">TRIM(REPLACENULL((DT_WSTR,50)[AdjustmentReasonCode],"")) == "" ? NULL(DT_WSTR,50) : UPPER(TRIM(REPLACENULL((DT_WSTR,50)[AdjustmentReasonCode],"")))</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[AdjustmentAmount_Clean]"
+                      dataType="wstr"
+                      errorRowDisposition="FailComponent"
+                      length="50"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[AdjustmentAmount_Clean]"
+                      name="AdjustmentAmount_Clean"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[AdjustmentAmount]},"")) == "" ? NULL(DT_WSTR,50) : TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[AdjustmentAmount]},""))</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">TRIM(REPLACENULL((DT_WSTR,50)[AdjustmentAmount],"")) == "" ? NULL(DT_WSTR,50) : TRIM(REPLACENULL((DT_WSTR,50)[AdjustmentAmount],""))</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentMethod_Clean]"
+                      dataType="wstr"
+                      errorRowDisposition="FailComponent"
+                      length="50"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentMethod_Clean]"
+                      name="PaymentMethod_Clean"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentMethod]},"")) == "" ? NULL(DT_WSTR,50) : TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentMethod]},""))</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">TRIM(REPLACENULL((DT_WSTR,50)[PaymentMethod],"")) == "" ? NULL(DT_WSTR,50) : TRIM(REPLACENULL((DT_WSTR,50)[PaymentMethod],""))</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[ImportLogId]"
+                      dataType="i4"
+                      errorRowDisposition="FailComponent"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[ImportLogId]"
+                      name="ImportLogId"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">@[User::ImportLogId]</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">@[User::ImportLogId]</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[RecordKey]"
+                      codePage="1252"
+                      dataType="str"
+                      errorRowDisposition="FailComponent"
+                      length="50"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[RecordKey]"
+                      name="RecordKey"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_STR,50,1252)(TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentReference]},"")) == "" ? NULL(DT_WSTR,50) : TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentReference]},"")))</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">(DT_STR,50,1252)(TRIM(REPLACENULL((DT_WSTR,50)[PaymentReference],"")) == "" ? NULL(DT_WSTR,50) : TRIM(REPLACENULL((DT_WSTR,50)[PaymentReference],"")))</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[RawData]"
+                      dataType="wstr"
+                      errorRowDisposition="FailComponent"
+                      length="1000"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[RawData]"
+                      name="RawData"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_WSTR,1000)(TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentReference]},"")) + "|" + TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[ClaimNumber]},"")) + "|" + TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PayerCode]},"")) + "|" + TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentDate]},"")) + "|" + TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaidAmount]},"")) + "|" + TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[AdjustmentReasonCode]},"")) + "|" + TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[AdjustmentAmount]},"")) + "|" + TRIM(REPLACENULL((DT_WSTR,50)#{Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentMethod]},"")))</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">(DT_WSTR,1000)(TRIM(REPLACENULL((DT_WSTR,50)[PaymentReference],"")) + "|" + TRIM(REPLACENULL((DT_WSTR,50)[ClaimNumber],"")) + "|" + TRIM(REPLACENULL((DT_WSTR,50)[PayerCode],"")) + "|" + TRIM(REPLACENULL((DT_WSTR,50)[PaymentDate],"")) + "|" + TRIM(REPLACENULL((DT_WSTR,50)[PaidAmount],"")) + "|" + TRIM(REPLACENULL((DT_WSTR,50)[AdjustmentReasonCode],"")) + "|" + TRIM(REPLACENULL((DT_WSTR,50)[AdjustmentAmount],"")) + "|" + TRIM(REPLACENULL((DT_WSTR,50)[PaymentMethod],"")))</property>
+                      </properties>
+                    </outputColumn>
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+                <output
+                  refId="Package\Stage rows\Clean values.Outputs[Derived Column Error Output]"
+                  description="Error Output of the Derived Column Transformation"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="Derived Column Error Output"
+                  synchronousInputId="Package\Stage rows\Clean values.Inputs[Derived Column Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Clean values.Outputs[Derived Column Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\Stage rows\Clean values.Outputs[Derived Column Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\Stage rows\Collect rejected rows"
+              componentClassID="Microsoft.UnionAll"
+              contactInfo="Union All;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;1"
+              description="One stream of rejected rows from every check."
+              name="Collect rejected rows"
+              version="1">
+              <inputs>
+                <input
+                  refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 1]"
+                  name="Union All Input 1">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 1].Columns[RecordKey]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="50"
+                      cachedName="RecordKey"
+                      lineageId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Output].Columns[RecordKey]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[RecordKey]}</property>
+                      </properties>
+                    </inputColumn>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 1].Columns[ImportErrorCode]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="40"
+                      cachedName="ImportErrorCode"
+                      lineageId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Output].Columns[ImportErrorCode]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorCode]}</property>
+                      </properties>
+                    </inputColumn>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 1].Columns[ImportErrorColumn]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="128"
+                      cachedName="ImportErrorColumn"
+                      lineageId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Output].Columns[ImportErrorColumn]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorColumn]}</property>
+                      </properties>
+                    </inputColumn>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 1].Columns[ImportErrorMessage]"
+                      cachedDataType="wstr"
+                      cachedLength="400"
+                      cachedName="ImportErrorMessage"
+                      lineageId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Output].Columns[ImportErrorMessage]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorMessage]}</property>
+                      </properties>
+                    </inputColumn>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 1].Columns[RawData]"
+                      cachedDataType="wstr"
+                      cachedLength="1000"
+                      cachedName="RawData"
+                      lineageId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Output].Columns[RawData]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[RawData]}</property>
+                      </properties>
+                    </inputColumn>
+                  </inputColumns>
+                  <externalMetadataColumns />
+                </input>
+                <input
+                  refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 2]"
+                  hasSideEffects="true"
+                  name="Union All Input 2">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 2].Columns[RecordKey]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="50"
+                      cachedName="RecordKey"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[RecordKey]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[RecordKey]}</property>
+                      </properties>
+                    </inputColumn>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 2].Columns[ImportErrorCode]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="40"
+                      cachedName="ImportErrorCode"
+                      lineageId="Package\Stage rows\Tag missing field.Outputs[Derived Column Output].Columns[ImportErrorCode]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorCode]}</property>
+                      </properties>
+                    </inputColumn>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 2].Columns[ImportErrorColumn]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="128"
+                      cachedName="ImportErrorColumn"
+                      lineageId="Package\Stage rows\Tag missing field.Outputs[Derived Column Output].Columns[ImportErrorColumn]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorColumn]}</property>
+                      </properties>
+                    </inputColumn>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 2].Columns[ImportErrorMessage]"
+                      cachedDataType="wstr"
+                      cachedLength="400"
+                      cachedName="ImportErrorMessage"
+                      lineageId="Package\Stage rows\Tag missing field.Outputs[Derived Column Output].Columns[ImportErrorMessage]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorMessage]}</property>
+                      </properties>
+                    </inputColumn>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 2].Columns[RawData]"
+                      cachedDataType="wstr"
+                      cachedLength="1000"
+                      cachedName="RawData"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[RawData]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[RawData]}</property>
+                      </properties>
+                    </inputColumn>
+                  </inputColumns>
+                  <externalMetadataColumns />
+                </input>
+                <input
+                  refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 3]"
+                  hasSideEffects="true"
+                  name="Union All Input 3">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 3].Columns[RecordKey]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="50"
+                      cachedName="RecordKey"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[RecordKey]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[RecordKey]}</property>
+                      </properties>
+                    </inputColumn>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 3].Columns[ImportErrorCode]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="40"
+                      cachedName="ImportErrorCode"
+                      lineageId="Package\Stage rows\Tag UNKNOWN_PAYER.Outputs[Derived Column Output].Columns[ImportErrorCode]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorCode]}</property>
+                      </properties>
+                    </inputColumn>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 3].Columns[ImportErrorColumn]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="128"
+                      cachedName="ImportErrorColumn"
+                      lineageId="Package\Stage rows\Tag UNKNOWN_PAYER.Outputs[Derived Column Output].Columns[ImportErrorColumn]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorColumn]}</property>
+                      </properties>
+                    </inputColumn>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 3].Columns[ImportErrorMessage]"
+                      cachedDataType="wstr"
+                      cachedLength="400"
+                      cachedName="ImportErrorMessage"
+                      lineageId="Package\Stage rows\Tag UNKNOWN_PAYER.Outputs[Derived Column Output].Columns[ImportErrorMessage]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorMessage]}</property>
+                      </properties>
+                    </inputColumn>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 3].Columns[RawData]"
+                      cachedDataType="wstr"
+                      cachedLength="1000"
+                      cachedName="RawData"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[RawData]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[RawData]}</property>
+                      </properties>
+                    </inputColumn>
+                  </inputColumns>
+                  <externalMetadataColumns />
+                </input>
+                <input
+                  refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 4]"
+                  hasSideEffects="true"
+                  name="Union All Input 4">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 4].Columns[RecordKey]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="50"
+                      cachedName="RecordKey"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[RecordKey]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[RecordKey]}</property>
+                      </properties>
+                    </inputColumn>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 4].Columns[ImportErrorCode]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="40"
+                      cachedName="ImportErrorCode"
+                      lineageId="Package\Stage rows\Tag UNKNOWN_CLAIM.Outputs[Derived Column Output].Columns[ImportErrorCode]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorCode]}</property>
+                      </properties>
+                    </inputColumn>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 4].Columns[ImportErrorColumn]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="128"
+                      cachedName="ImportErrorColumn"
+                      lineageId="Package\Stage rows\Tag UNKNOWN_CLAIM.Outputs[Derived Column Output].Columns[ImportErrorColumn]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorColumn]}</property>
+                      </properties>
+                    </inputColumn>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 4].Columns[ImportErrorMessage]"
+                      cachedDataType="wstr"
+                      cachedLength="400"
+                      cachedName="ImportErrorMessage"
+                      lineageId="Package\Stage rows\Tag UNKNOWN_CLAIM.Outputs[Derived Column Output].Columns[ImportErrorMessage]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorMessage]}</property>
+                      </properties>
+                    </inputColumn>
+                    <inputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 4].Columns[RawData]"
+                      cachedDataType="wstr"
+                      cachedLength="1000"
+                      cachedName="RawData"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[RawData]">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.Int32"
+                          description="Output column lineage ID"
+                          name="OutputColumnLineageID">#{Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[RawData]}</property>
+                      </properties>
+                    </inputColumn>
+                  </inputColumns>
+                  <externalMetadataColumns />
+                </input>
+                <input
+                  refId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 5]"
+                  dangling="true"
+                  hasSideEffects="true"
+                  name="Union All Input 5">
+                  <externalMetadataColumns />
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1]"
+                  name="Union All Output 1">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[RecordKey]"
+                      codePage="1252"
+                      dataType="str"
+                      length="50"
+                      lineageId="Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[RecordKey]"
+                      name="RecordKey" />
+                    <outputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorCode]"
+                      codePage="1252"
+                      dataType="str"
+                      length="40"
+                      lineageId="Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorCode]"
+                      name="ImportErrorCode" />
+                    <outputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorColumn]"
+                      codePage="1252"
+                      dataType="str"
+                      length="128"
+                      lineageId="Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorColumn]"
+                      name="ImportErrorColumn" />
+                    <outputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorMessage]"
+                      dataType="wstr"
+                      length="400"
+                      lineageId="Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorMessage]"
+                      name="ImportErrorMessage" />
+                    <outputColumn
+                      refId="Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[RawData]"
+                      dataType="wstr"
+                      length="1000"
+                      lineageId="Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[RawData]"
+                      name="RawData" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\Stage rows\Payer exists"
+              componentClassID="Microsoft.Lookup"
+              contactInfo="Lookup;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;6"
+              description="Full-cache existence check: SELECT CAST(PayerCode AS nvarchar(50)) AS PayerCode FROM dbo.InsurancePayers WHERE IsActive = 1;"
+              name="Payer exists"
+              usesDispositions="true"
+              version="6">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Specifies the SQL statement that generates the lookup table."
+                  expressionType="Notify"
+                  name="SqlCommand"
+                  UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor">SELECT CAST(PayerCode AS nvarchar(50)) AS PayerCode FROM dbo.InsurancePayers WHERE IsActive = 1;</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies a SQL statement that uses parameters to generate the lookup table."
+                  expressionType="Notify"
+                  name="SqlCommandParam"
+                  UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor"></property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the type of connection used to access the reference dataset."
+                  name="ConnectionType"
+                  typeConverter="LookupConnectionType">0</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the cache type of the lookup table."
+                  name="CacheType"
+                  typeConverter="CacheType">0</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies how the Lookup transformation handles rows without matching entries in the reference data set."
+                  name="NoMatchBehavior"
+                  typeConverter="LookupNoMatchBehavior">1</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the percentage of the cache that is allocated for rows with no matching entries in the reference dataset."
+                  name="NoMatchCachePercentage">0</property>
+                <property
+                  dataType="System.Int32"
+                  description="Maximum Memory Usage for Reference Cache on a 32 bit platform."
+                  name="MaxMemoryUsage">25</property>
+                <property
+                  dataType="System.Int64"
+                  description="Maximum Memory Usage for Reference Cache on a 64 bit platform."
+                  name="MaxMemoryUsage64">25</property>
+                <property
+                  dataType="System.String"
+                  description="Indicates whether to reference metadata in an XML format."
+                  name="ReferenceMetadataXml">&lt;referenceMetadata&gt;&lt;referenceColumns&gt;&lt;referenceColumn name="PayerCode" dataType="DT_WSTR" length="50" precision="0" scale="0" codePage="0"/&gt;&lt;/referenceColumns&gt;&lt;/referenceMetadata&gt;</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Specifies the list of lineage identifiers that map to the parameters that the SQL statement in the SQLCommand property uses. Entries in the list are separated by semicolons."
+                  name="ParameterMap"></property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the column code page to use when code page information is unavailable from the data source."
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Determines whether duplicate keys in the reference data should be treated as errors when full cache mode is used."
+                  name="TreatDuplicateKeysAsError">false</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\Stage rows\Payer exists.Connections[OleDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[HealthcareClaims]"
+                  connectionManagerRefId="Package.ConnectionManagers[HealthcareClaims]"
+                  description="Connection manager used to access lookup data."
+                  name="OleDbConnection" />
+              </connections>
+              <inputs>
+                <input
+                  refId="Package\Stage rows\Payer exists.Inputs[Lookup Input]"
+                  name="Lookup Input">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\Stage rows\Payer exists.Inputs[Lookup Input].Columns[PayerCode_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="PayerCode_Clean"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PayerCode_Clean]">
+                      <properties>
+                        <property
+                          dataType="System.String"
+                          description="Specifies the column in the reference table that a column joins."
+                          name="JoinToReferenceColumn">PayerCode</property>
+                        <property
+                          dataType="System.Null"
+                          description="Specifies the column in the reference table from which a column is copied."
+                          name="CopyFromReferenceColumn" />
+                      </properties>
+                    </inputColumn>
+                  </inputColumns>
+                  <externalMetadataColumns />
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\Stage rows\Payer exists.Outputs[Lookup Match Output]"
+                  errorOrTruncationOperation="Lookup"
+                  exclusionGroup="1"
+                  name="Lookup Match Output"
+                  synchronousInputId="Package\Stage rows\Payer exists.Inputs[Lookup Input]">
+                  <externalMetadataColumns />
+                </output>
+                <output
+                  refId="Package\Stage rows\Payer exists.Outputs[Lookup No Match Output]"
+                  description="The Lookup output that handles rows with no matching entries in the reference dataset. Use this output when the NoMatchBehavior property is set to &quot;Send rows with no matching entries to the no match output.&quot;"
+                  exclusionGroup="1"
+                  name="Lookup No Match Output"
+                  synchronousInputId="Package\Stage rows\Payer exists.Inputs[Lookup Input]">
+                  <externalMetadataColumns />
+                </output>
+                <output
+                  refId="Package\Stage rows\Payer exists.Outputs[Lookup Error Output]"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="Lookup Error Output"
+                  synchronousInputId="Package\Stage rows\Payer exists.Inputs[Lookup Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Payer exists.Outputs[Lookup Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Payer exists.Outputs[Lookup Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\Stage rows\Payer exists.Outputs[Lookup Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Payer exists.Outputs[Lookup Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\Stage rows\Read file"
+              componentClassID="Microsoft.FlatFileSource"
+              contactInfo="Flat File Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;1"
+              description="Every column is read as text; rows that cannot be read go to the error output."
+              localeId="1033"
+              name="Read file"
+              usesDispositions="true"
+              version="1">
+              <properties>
+                <property
+                  dataType="System.Boolean"
+                  description="Specifies whether zero-length columns are treated as null."
+                  name="RetainNulls">false</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of an output column containing the file name. If no name is specified, no output column containing the file name will be generated."
+                  name="FileNameColumnName"></property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\Stage rows\Read file.Connections[FlatFileConnection]"
+                  connectionManagerID="Package.ConnectionManagers[PaymentsFile]"
+                  connectionManagerRefId="Package.ConnectionManagers[PaymentsFile]"
+                  name="FlatFileConnection" />
+              </connections>
+              <outputs>
+                <output
+                  refId="Package\Stage rows\Read file.Outputs[Flat File Source Output]"
+                  name="Flat File Source Output">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentReference]"
+                      codePage="1252"
+                      dataType="str"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="RedirectRow"
+                      externalMetadataColumnId="Package\Stage rows\Read file.Outputs[Flat File Source Output].ExternalColumns[PaymentReference]"
+                      length="50"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentReference]"
+                      name="PaymentReference"
+                      truncationRowDisposition="RedirectRow">
+                      <properties>
+                        <property
+                          dataType="System.Boolean"
+                          description="Indicates whether the column uses the faster, locale-neutral parsing routines."
+                          name="FastParse">false</property>
+                        <property
+                          dataType="System.Boolean"
+                          description="Indicates whether the data is in binary format."
+                          name="UseBinaryFormat">false</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[ClaimNumber]"
+                      codePage="1252"
+                      dataType="str"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="RedirectRow"
+                      externalMetadataColumnId="Package\Stage rows\Read file.Outputs[Flat File Source Output].ExternalColumns[ClaimNumber]"
+                      length="50"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[ClaimNumber]"
+                      name="ClaimNumber"
+                      truncationRowDisposition="RedirectRow">
+                      <properties>
+                        <property
+                          dataType="System.Boolean"
+                          description="Indicates whether the column uses the faster, locale-neutral parsing routines."
+                          name="FastParse">false</property>
+                        <property
+                          dataType="System.Boolean"
+                          description="Indicates whether the data is in binary format."
+                          name="UseBinaryFormat">false</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PayerCode]"
+                      codePage="1252"
+                      dataType="str"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="RedirectRow"
+                      externalMetadataColumnId="Package\Stage rows\Read file.Outputs[Flat File Source Output].ExternalColumns[PayerCode]"
+                      length="50"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PayerCode]"
+                      name="PayerCode"
+                      truncationRowDisposition="RedirectRow">
+                      <properties>
+                        <property
+                          dataType="System.Boolean"
+                          description="Indicates whether the column uses the faster, locale-neutral parsing routines."
+                          name="FastParse">false</property>
+                        <property
+                          dataType="System.Boolean"
+                          description="Indicates whether the data is in binary format."
+                          name="UseBinaryFormat">false</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentDate]"
+                      codePage="1252"
+                      dataType="str"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="RedirectRow"
+                      externalMetadataColumnId="Package\Stage rows\Read file.Outputs[Flat File Source Output].ExternalColumns[PaymentDate]"
+                      length="50"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentDate]"
+                      name="PaymentDate"
+                      truncationRowDisposition="RedirectRow">
+                      <properties>
+                        <property
+                          dataType="System.Boolean"
+                          description="Indicates whether the column uses the faster, locale-neutral parsing routines."
+                          name="FastParse">false</property>
+                        <property
+                          dataType="System.Boolean"
+                          description="Indicates whether the data is in binary format."
+                          name="UseBinaryFormat">false</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaidAmount]"
+                      codePage="1252"
+                      dataType="str"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="RedirectRow"
+                      externalMetadataColumnId="Package\Stage rows\Read file.Outputs[Flat File Source Output].ExternalColumns[PaidAmount]"
+                      length="50"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaidAmount]"
+                      name="PaidAmount"
+                      truncationRowDisposition="RedirectRow">
+                      <properties>
+                        <property
+                          dataType="System.Boolean"
+                          description="Indicates whether the column uses the faster, locale-neutral parsing routines."
+                          name="FastParse">false</property>
+                        <property
+                          dataType="System.Boolean"
+                          description="Indicates whether the data is in binary format."
+                          name="UseBinaryFormat">false</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[AdjustmentReasonCode]"
+                      codePage="1252"
+                      dataType="str"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="RedirectRow"
+                      externalMetadataColumnId="Package\Stage rows\Read file.Outputs[Flat File Source Output].ExternalColumns[AdjustmentReasonCode]"
+                      length="50"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[AdjustmentReasonCode]"
+                      name="AdjustmentReasonCode"
+                      truncationRowDisposition="RedirectRow">
+                      <properties>
+                        <property
+                          dataType="System.Boolean"
+                          description="Indicates whether the column uses the faster, locale-neutral parsing routines."
+                          name="FastParse">false</property>
+                        <property
+                          dataType="System.Boolean"
+                          description="Indicates whether the data is in binary format."
+                          name="UseBinaryFormat">false</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[AdjustmentAmount]"
+                      codePage="1252"
+                      dataType="str"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="RedirectRow"
+                      externalMetadataColumnId="Package\Stage rows\Read file.Outputs[Flat File Source Output].ExternalColumns[AdjustmentAmount]"
+                      length="50"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[AdjustmentAmount]"
+                      name="AdjustmentAmount"
+                      truncationRowDisposition="RedirectRow">
+                      <properties>
+                        <property
+                          dataType="System.Boolean"
+                          description="Indicates whether the column uses the faster, locale-neutral parsing routines."
+                          name="FastParse">false</property>
+                        <property
+                          dataType="System.Boolean"
+                          description="Indicates whether the data is in binary format."
+                          name="UseBinaryFormat">false</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentMethod]"
+                      codePage="1252"
+                      dataType="str"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="RedirectRow"
+                      externalMetadataColumnId="Package\Stage rows\Read file.Outputs[Flat File Source Output].ExternalColumns[PaymentMethod]"
+                      length="50"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Output].Columns[PaymentMethod]"
+                      name="PaymentMethod"
+                      truncationRowDisposition="RedirectRow">
+                      <properties>
+                        <property
+                          dataType="System.Boolean"
+                          description="Indicates whether the column uses the faster, locale-neutral parsing routines."
+                          name="FastParse">false</property>
+                        <property
+                          dataType="System.Boolean"
+                          description="Indicates whether the data is in binary format."
+                          name="UseBinaryFormat">false</property>
+                      </properties>
+                    </outputColumn>
+                  </outputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Read file.Outputs[Flat File Source Output].ExternalColumns[PaymentReference]"
+                      codePage="1252"
+                      dataType="str"
+                      length="50"
+                      name="PaymentReference" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Read file.Outputs[Flat File Source Output].ExternalColumns[ClaimNumber]"
+                      codePage="1252"
+                      dataType="str"
+                      length="50"
+                      name="ClaimNumber" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Read file.Outputs[Flat File Source Output].ExternalColumns[PayerCode]"
+                      codePage="1252"
+                      dataType="str"
+                      length="50"
+                      name="PayerCode" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Read file.Outputs[Flat File Source Output].ExternalColumns[PaymentDate]"
+                      codePage="1252"
+                      dataType="str"
+                      length="50"
+                      name="PaymentDate" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Read file.Outputs[Flat File Source Output].ExternalColumns[PaidAmount]"
+                      codePage="1252"
+                      dataType="str"
+                      length="50"
+                      name="PaidAmount" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Read file.Outputs[Flat File Source Output].ExternalColumns[AdjustmentReasonCode]"
+                      codePage="1252"
+                      dataType="str"
+                      length="50"
+                      name="AdjustmentReasonCode" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Read file.Outputs[Flat File Source Output].ExternalColumns[AdjustmentAmount]"
+                      codePage="1252"
+                      dataType="str"
+                      length="50"
+                      name="AdjustmentAmount" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Read file.Outputs[Flat File Source Output].ExternalColumns[PaymentMethod]"
+                      codePage="1252"
+                      dataType="str"
+                      length="50"
+                      name="PaymentMethod" />
+                  </externalMetadataColumns>
+                </output>
+                <output
+                  refId="Package\Stage rows\Read file.Outputs[Flat File Source Error Output]"
+                  isErrorOut="true"
+                  name="Flat File Source Error Output">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Read file.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
+                      codePage="1252"
+                      dataType="text"
+                      description="Flat File Source Error Output Column"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]"
+                      name="Flat File Source Error Output Column" />
+                    <outputColumn
+                      refId="Package\Stage rows\Read file.Outputs[Flat File Source Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\Stage rows\Read file.Outputs[Flat File Source Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\Stage rows\Tag missing field"
+              componentClassID="Microsoft.DerivedColumn"
+              contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="Names the first empty required field."
+              name="Tag missing field"
+              usesDispositions="true">
+              <inputs>
+                <input
+                  refId="Package\Stage rows\Tag missing field.Inputs[Derived Column Input]"
+                  description="Input to the Derived Column Transformation"
+                  name="Derived Column Input">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\Stage rows\Tag missing field.Inputs[Derived Column Input].Columns[PaymentReference_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="PaymentReference_Clean"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentReference_Clean]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Tag missing field.Inputs[Derived Column Input].Columns[ClaimNumber_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="ClaimNumber_Clean"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[ClaimNumber_Clean]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Tag missing field.Inputs[Derived Column Input].Columns[PayerCode_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="PayerCode_Clean"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PayerCode_Clean]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Tag missing field.Inputs[Derived Column Input].Columns[PaymentDate_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="PaymentDate_Clean"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentDate_Clean]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Tag missing field.Inputs[Derived Column Input].Columns[PaidAmount_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="PaidAmount_Clean"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaidAmount_Clean]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Tag missing field.Inputs[Derived Column Input].Columns[PaymentMethod_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="PaymentMethod_Clean"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentMethod_Clean]" />
+                  </inputColumns>
+                  <externalMetadataColumns />
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\Stage rows\Tag missing field.Outputs[Derived Column Output]"
+                  description="Default Output of the Derived Column Transformation"
+                  exclusionGroup="1"
+                  name="Derived Column Output"
+                  synchronousInputId="Package\Stage rows\Tag missing field.Inputs[Derived Column Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Tag missing field.Outputs[Derived Column Output].Columns[ImportErrorCode]"
+                      codePage="1252"
+                      dataType="str"
+                      errorRowDisposition="FailComponent"
+                      length="40"
+                      lineageId="Package\Stage rows\Tag missing field.Outputs[Derived Column Output].Columns[ImportErrorCode]"
+                      name="ImportErrorCode"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_STR,40,1252)"MISSING_REQUIRED"</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">(DT_STR,40,1252)"MISSING_REQUIRED"</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Tag missing field.Outputs[Derived Column Output].Columns[ImportErrorColumn]"
+                      codePage="1252"
+                      dataType="str"
+                      errorRowDisposition="FailComponent"
+                      length="128"
+                      lineageId="Package\Stage rows\Tag missing field.Outputs[Derived Column Output].Columns[ImportErrorColumn]"
+                      name="ImportErrorColumn"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_STR,128,1252)(ISNULL(#{Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentReference_Clean]}) ? "PaymentReference" : (ISNULL(#{Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[ClaimNumber_Clean]}) ? "ClaimNumber" : (ISNULL(#{Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PayerCode_Clean]}) ? "PayerCode" : (ISNULL(#{Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentDate_Clean]}) ? "PaymentDate" : (ISNULL(#{Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaidAmount_Clean]}) ? "PaidAmount" : (ISNULL(#{Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentMethod_Clean]}) ? "PaymentMethod" : ""))))))</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">(DT_STR,128,1252)(ISNULL([PaymentReference_Clean]) ? "PaymentReference" : (ISNULL([ClaimNumber_Clean]) ? "ClaimNumber" : (ISNULL([PayerCode_Clean]) ? "PayerCode" : (ISNULL([PaymentDate_Clean]) ? "PaymentDate" : (ISNULL([PaidAmount_Clean]) ? "PaidAmount" : (ISNULL([PaymentMethod_Clean]) ? "PaymentMethod" : ""))))))</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Tag missing field.Outputs[Derived Column Output].Columns[ImportErrorMessage]"
+                      dataType="wstr"
+                      errorRowDisposition="FailComponent"
+                      length="400"
+                      lineageId="Package\Stage rows\Tag missing field.Outputs[Derived Column Output].Columns[ImportErrorMessage]"
+                      name="ImportErrorMessage"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_WSTR,400)((ISNULL(#{Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentReference_Clean]}) ? "PaymentReference" : (ISNULL(#{Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[ClaimNumber_Clean]}) ? "ClaimNumber" : (ISNULL(#{Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PayerCode_Clean]}) ? "PayerCode" : (ISNULL(#{Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentDate_Clean]}) ? "PaymentDate" : (ISNULL(#{Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaidAmount_Clean]}) ? "PaidAmount" : (ISNULL(#{Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentMethod_Clean]}) ? "PaymentMethod" : "")))))) + " is required.")</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">(DT_WSTR,400)((ISNULL([PaymentReference_Clean]) ? "PaymentReference" : (ISNULL([ClaimNumber_Clean]) ? "ClaimNumber" : (ISNULL([PayerCode_Clean]) ? "PayerCode" : (ISNULL([PaymentDate_Clean]) ? "PaymentDate" : (ISNULL([PaidAmount_Clean]) ? "PaidAmount" : (ISNULL([PaymentMethod_Clean]) ? "PaymentMethod" : "")))))) + " is required.")</property>
+                      </properties>
+                    </outputColumn>
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+                <output
+                  refId="Package\Stage rows\Tag missing field.Outputs[Derived Column Error Output]"
+                  description="Error Output of the Derived Column Transformation"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="Derived Column Error Output"
+                  synchronousInputId="Package\Stage rows\Tag missing field.Inputs[Derived Column Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Tag missing field.Outputs[Derived Column Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Tag missing field.Outputs[Derived Column Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\Stage rows\Tag missing field.Outputs[Derived Column Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Tag missing field.Outputs[Derived Column Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\Stage rows\Tag UNKNOWN_CLAIM"
+              componentClassID="Microsoft.DerivedColumn"
+              contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="No claim has this claim number."
+              name="Tag UNKNOWN_CLAIM"
+              usesDispositions="true">
+              <inputs>
+                <input
+                  refId="Package\Stage rows\Tag UNKNOWN_CLAIM.Inputs[Derived Column Input]"
+                  description="Input to the Derived Column Transformation"
+                  name="Derived Column Input">
+                  <externalMetadataColumns />
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\Stage rows\Tag UNKNOWN_CLAIM.Outputs[Derived Column Output]"
+                  description="Default Output of the Derived Column Transformation"
+                  exclusionGroup="1"
+                  name="Derived Column Output"
+                  synchronousInputId="Package\Stage rows\Tag UNKNOWN_CLAIM.Inputs[Derived Column Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Tag UNKNOWN_CLAIM.Outputs[Derived Column Output].Columns[ImportErrorCode]"
+                      codePage="1252"
+                      dataType="str"
+                      errorRowDisposition="FailComponent"
+                      length="40"
+                      lineageId="Package\Stage rows\Tag UNKNOWN_CLAIM.Outputs[Derived Column Output].Columns[ImportErrorCode]"
+                      name="ImportErrorCode"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_STR,40,1252)"UNKNOWN_CLAIM"</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">(DT_STR,40,1252)"UNKNOWN_CLAIM"</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Tag UNKNOWN_CLAIM.Outputs[Derived Column Output].Columns[ImportErrorColumn]"
+                      codePage="1252"
+                      dataType="str"
+                      errorRowDisposition="FailComponent"
+                      length="128"
+                      lineageId="Package\Stage rows\Tag UNKNOWN_CLAIM.Outputs[Derived Column Output].Columns[ImportErrorColumn]"
+                      name="ImportErrorColumn"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_STR,128,1252)"ClaimNumber"</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">(DT_STR,128,1252)"ClaimNumber"</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Tag UNKNOWN_CLAIM.Outputs[Derived Column Output].Columns[ImportErrorMessage]"
+                      dataType="wstr"
+                      errorRowDisposition="FailComponent"
+                      length="400"
+                      lineageId="Package\Stage rows\Tag UNKNOWN_CLAIM.Outputs[Derived Column Output].Columns[ImportErrorMessage]"
+                      name="ImportErrorMessage"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_WSTR,400)("No claim has this claim number.")</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">(DT_WSTR,400)("No claim has this claim number.")</property>
+                      </properties>
+                    </outputColumn>
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+                <output
+                  refId="Package\Stage rows\Tag UNKNOWN_CLAIM.Outputs[Derived Column Error Output]"
+                  description="Error Output of the Derived Column Transformation"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="Derived Column Error Output"
+                  synchronousInputId="Package\Stage rows\Tag UNKNOWN_CLAIM.Inputs[Derived Column Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Tag UNKNOWN_CLAIM.Outputs[Derived Column Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Tag UNKNOWN_CLAIM.Outputs[Derived Column Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\Stage rows\Tag UNKNOWN_CLAIM.Outputs[Derived Column Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Tag UNKNOWN_CLAIM.Outputs[Derived Column Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\Stage rows\Tag UNKNOWN_PAYER"
+              componentClassID="Microsoft.DerivedColumn"
+              contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="No active payer has this payer code."
+              name="Tag UNKNOWN_PAYER"
+              usesDispositions="true">
+              <inputs>
+                <input
+                  refId="Package\Stage rows\Tag UNKNOWN_PAYER.Inputs[Derived Column Input]"
+                  description="Input to the Derived Column Transformation"
+                  name="Derived Column Input">
+                  <externalMetadataColumns />
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\Stage rows\Tag UNKNOWN_PAYER.Outputs[Derived Column Output]"
+                  description="Default Output of the Derived Column Transformation"
+                  exclusionGroup="1"
+                  name="Derived Column Output"
+                  synchronousInputId="Package\Stage rows\Tag UNKNOWN_PAYER.Inputs[Derived Column Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Tag UNKNOWN_PAYER.Outputs[Derived Column Output].Columns[ImportErrorCode]"
+                      codePage="1252"
+                      dataType="str"
+                      errorRowDisposition="FailComponent"
+                      length="40"
+                      lineageId="Package\Stage rows\Tag UNKNOWN_PAYER.Outputs[Derived Column Output].Columns[ImportErrorCode]"
+                      name="ImportErrorCode"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_STR,40,1252)"UNKNOWN_PAYER"</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">(DT_STR,40,1252)"UNKNOWN_PAYER"</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Tag UNKNOWN_PAYER.Outputs[Derived Column Output].Columns[ImportErrorColumn]"
+                      codePage="1252"
+                      dataType="str"
+                      errorRowDisposition="FailComponent"
+                      length="128"
+                      lineageId="Package\Stage rows\Tag UNKNOWN_PAYER.Outputs[Derived Column Output].Columns[ImportErrorColumn]"
+                      name="ImportErrorColumn"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_STR,128,1252)"PayerCode"</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">(DT_STR,128,1252)"PayerCode"</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Tag UNKNOWN_PAYER.Outputs[Derived Column Output].Columns[ImportErrorMessage]"
+                      dataType="wstr"
+                      errorRowDisposition="FailComponent"
+                      length="400"
+                      lineageId="Package\Stage rows\Tag UNKNOWN_PAYER.Outputs[Derived Column Output].Columns[ImportErrorMessage]"
+                      name="ImportErrorMessage"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_WSTR,400)("No active payer has this payer code.")</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">(DT_WSTR,400)("No active payer has this payer code.")</property>
+                      </properties>
+                    </outputColumn>
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+                <output
+                  refId="Package\Stage rows\Tag UNKNOWN_PAYER.Outputs[Derived Column Error Output]"
+                  description="Error Output of the Derived Column Transformation"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="Derived Column Error Output"
+                  synchronousInputId="Package\Stage rows\Tag UNKNOWN_PAYER.Inputs[Derived Column Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Tag UNKNOWN_PAYER.Outputs[Derived Column Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Tag UNKNOWN_PAYER.Outputs[Derived Column Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\Stage rows\Tag UNKNOWN_PAYER.Outputs[Derived Column Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Tag UNKNOWN_PAYER.Outputs[Derived Column Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\Stage rows\Tag unreadable rows"
+              componentClassID="Microsoft.DerivedColumn"
+              contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="Rows the Flat File Source could not parse."
+              name="Tag unreadable rows"
+              usesDispositions="true">
+              <inputs>
+                <input
+                  refId="Package\Stage rows\Tag unreadable rows.Inputs[Derived Column Input]"
+                  description="Input to the Derived Column Transformation"
+                  name="Derived Column Input">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\Stage rows\Tag unreadable rows.Inputs[Derived Column Input].Columns[Flat File Source Error Output Column]"
+                      cachedCodepage="1252"
+                      cachedDataType="text"
+                      cachedName="Flat File Source Error Output Column"
+                      lineageId="Package\Stage rows\Read file.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]" />
+                  </inputColumns>
+                  <externalMetadataColumns />
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Output]"
+                  description="Default Output of the Derived Column Transformation"
+                  exclusionGroup="1"
+                  name="Derived Column Output"
+                  synchronousInputId="Package\Stage rows\Tag unreadable rows.Inputs[Derived Column Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Output].Columns[RecordKey]"
+                      codePage="1252"
+                      dataType="str"
+                      errorRowDisposition="FailComponent"
+                      length="50"
+                      lineageId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Output].Columns[RecordKey]"
+                      name="RecordKey"
+                      truncationRowDisposition="IgnoreFailure">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_STR,50,1252)(FINDSTRING((DT_WSTR,1000)(DT_STR,1000,1252)#{Package\Stage rows\Read file.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]}, ",", 1) &gt; 1 ? UPPER(TRIM(REPLACE(SUBSTRING((DT_WSTR,1000)(DT_STR,1000,1252)#{Package\Stage rows\Read file.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]}, 1, FINDSTRING((DT_WSTR,1000)(DT_STR,1000,1252)#{Package\Stage rows\Read file.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]}, ",", 1) - 1), "\"", ""))) : NULL(DT_WSTR,50))</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">(DT_STR,50,1252)(FINDSTRING((DT_WSTR,1000)(DT_STR,1000,1252)[Flat File Source Error Output Column], ",", 1) &gt; 1 ? UPPER(TRIM(REPLACE(SUBSTRING((DT_WSTR,1000)(DT_STR,1000,1252)[Flat File Source Error Output Column], 1, FINDSTRING((DT_WSTR,1000)(DT_STR,1000,1252)[Flat File Source Error Output Column], ",", 1) - 1), "\"", ""))) : NULL(DT_WSTR,50))</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Output].Columns[ImportErrorCode]"
+                      codePage="1252"
+                      dataType="str"
+                      errorRowDisposition="FailComponent"
+                      length="40"
+                      lineageId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Output].Columns[ImportErrorCode]"
+                      name="ImportErrorCode"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_STR,40,1252)"UNREADABLE_ROW"</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">(DT_STR,40,1252)"UNREADABLE_ROW"</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Output].Columns[ImportErrorColumn]"
+                      codePage="1252"
+                      dataType="str"
+                      errorRowDisposition="FailComponent"
+                      length="128"
+                      lineageId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Output].Columns[ImportErrorColumn]"
+                      name="ImportErrorColumn"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">NULL(DT_STR,128,1252)</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">NULL(DT_STR,128,1252)</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Output].Columns[ImportErrorMessage]"
+                      dataType="wstr"
+                      errorRowDisposition="FailComponent"
+                      length="400"
+                      lineageId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Output].Columns[ImportErrorMessage]"
+                      name="ImportErrorMessage"
+                      truncationRowDisposition="FailComponent">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_WSTR,400)("The row could not be read: a value is longer than 50 characters or the row has more columns than the header.")</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">(DT_WSTR,400)("The row could not be read: a value is longer than 50 characters or the row has more columns than the header.")</property>
+                      </properties>
+                    </outputColumn>
+                    <outputColumn
+                      refId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Output].Columns[RawData]"
+                      dataType="wstr"
+                      errorRowDisposition="FailComponent"
+                      length="1000"
+                      lineageId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Output].Columns[RawData]"
+                      name="RawData"
+                      truncationRowDisposition="IgnoreFailure">
+                      <properties>
+                        <property
+                          containsID="true"
+                          dataType="System.String"
+                          name="Expression">(DT_WSTR,1000)(DT_STR,1000,1252)#{Package\Stage rows\Read file.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]}</property>
+                        <property
+                          dataType="System.String"
+                          expressionType="Notify"
+                          name="FriendlyExpression">(DT_WSTR,1000)(DT_STR,1000,1252)[Flat File Source Error Output Column]</property>
+                      </properties>
+                    </outputColumn>
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+                <output
+                  refId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Error Output]"
+                  description="Error Output of the Derived Column Transformation"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="Derived Column Error Output"
+                  synchronousInputId="Package\Stage rows\Tag unreadable rows.Inputs[Derived Column Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\Stage rows\Write import errors"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="Bulk insert into [dbo].[ImportErrors]."
+              name="Write import errors"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  description="The number of seconds before a command times out.  A value of 0 indicates an infinite time-out."
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[dbo].[ImportErrors]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the variable that contains the name of the database object used to open a rowset."
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand"
+                  UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor"></property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the column code page to use when code page information is unavailable from the data source."
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Forces the use of the DefaultCodePage property value when describing character data."
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the mode used to access the database."
+                  name="AccessMode"
+                  typeConverter="AccessMode">3</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Indicates whether the values supplied for identity columns will be copied to the destination. If false, values for identity columns will be auto-generated at the destination. Applies only if fast load is turned on."
+                  name="FastLoadKeepIdentity">false</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Indicates whether the columns containing null will have null inserted in the destination. If false, columns containing null will have their default values inserted at the destination. Applies only if fast load is turned on."
+                  name="FastLoadKeepNulls">false</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions">CHECK_CONSTRAINTS</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies when commits are issued during data insertion.  A value of 0 specifies that one commit will be issued at the end of data insertion.  Applies only if fast load is turned on."
+                  name="FastLoadMaxInsertCommitSize">2147483647</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\Stage rows\Write import errors.Connections[OleDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[HealthcareClaims]"
+                  connectionManagerRefId="Package.ConnectionManagers[HealthcareClaims]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+              <inputs>
+                <input
+                  refId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input]"
+                  errorOrTruncationOperation="Insert"
+                  errorRowDisposition="FailComponent"
+                  hasSideEffects="true"
+                  name="OLE DB Destination Input">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].Columns[ImportLogId]"
+                      cachedDataType="i4"
+                      cachedName="ImportLogId"
+                      externalMetadataColumnId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].ExternalColumns[ImportLogId]"
+                      lineageId="Package\Stage rows\Add run details.Outputs[Derived Column Output].Columns[ImportLogId]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].Columns[RecordKey]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="50"
+                      cachedName="RecordKey"
+                      externalMetadataColumnId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].ExternalColumns[RecordKey]"
+                      lineageId="Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[RecordKey]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].Columns[ErrorSource]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="10"
+                      cachedName="ErrorSource"
+                      externalMetadataColumnId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].ExternalColumns[ErrorSource]"
+                      lineageId="Package\Stage rows\Add run details.Outputs[Derived Column Output].Columns[ErrorSource]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].Columns[ImportErrorCode]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="40"
+                      cachedName="ImportErrorCode"
+                      externalMetadataColumnId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].ExternalColumns[ErrorCode]"
+                      lineageId="Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorCode]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].Columns[ImportErrorColumn]"
+                      cachedCodepage="1252"
+                      cachedDataType="str"
+                      cachedLength="128"
+                      cachedName="ImportErrorColumn"
+                      externalMetadataColumnId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].ExternalColumns[ErrorColumn]"
+                      lineageId="Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorColumn]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].Columns[ImportErrorMessage]"
+                      cachedDataType="wstr"
+                      cachedLength="400"
+                      cachedName="ImportErrorMessage"
+                      externalMetadataColumnId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].ExternalColumns[ErrorMessage]"
+                      lineageId="Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[ImportErrorMessage]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].Columns[RawData]"
+                      cachedDataType="wstr"
+                      cachedLength="1000"
+                      cachedName="RawData"
+                      externalMetadataColumnId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].ExternalColumns[RawData]"
+                      lineageId="Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1].Columns[RawData]" />
+                  </inputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].ExternalColumns[ImportErrorId]"
+                      dataType="i8"
+                      name="ImportErrorId" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].ExternalColumns[ImportLogId]"
+                      dataType="i4"
+                      name="ImportLogId" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].ExternalColumns[StagingRowId]"
+                      dataType="i4"
+                      name="StagingRowId" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].ExternalColumns[RecordKey]"
+                      codePage="1252"
+                      dataType="str"
+                      length="50"
+                      name="RecordKey" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].ExternalColumns[ErrorSource]"
+                      codePage="1252"
+                      dataType="str"
+                      length="10"
+                      name="ErrorSource" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].ExternalColumns[ErrorCode]"
+                      codePage="1252"
+                      dataType="str"
+                      length="40"
+                      name="ErrorCode" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].ExternalColumns[ErrorColumn]"
+                      codePage="1252"
+                      dataType="str"
+                      length="128"
+                      name="ErrorColumn" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].ExternalColumns[ErrorMessage]"
+                      dataType="wstr"
+                      length="400"
+                      name="ErrorMessage" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].ExternalColumns[RawData]"
+                      dataType="wstr"
+                      length="1000"
+                      name="RawData" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input].ExternalColumns[CreatedAt]"
+                      dataType="dbTimeStamp2"
+                      name="CreatedAt"
+                      scale="3" />
+                  </externalMetadataColumns>
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\Stage rows\Write import errors.Outputs[OLE DB Destination Error Output]"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="OLE DB Destination Error Output"
+                  synchronousInputId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Write import errors.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Write import errors.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\Stage rows\Write import errors.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Write import errors.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\Stage rows\Write staging rows"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="Bulk insert into [stg].[PaymentLines]."
+              name="Write staging rows"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  description="The number of seconds before a command times out.  A value of 0 indicates an infinite time-out."
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[stg].[PaymentLines]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the variable that contains the name of the database object used to open a rowset."
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand"
+                  UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor"></property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the column code page to use when code page information is unavailable from the data source."
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Forces the use of the DefaultCodePage property value when describing character data."
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the mode used to access the database."
+                  name="AccessMode"
+                  typeConverter="AccessMode">3</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Indicates whether the values supplied for identity columns will be copied to the destination. If false, values for identity columns will be auto-generated at the destination. Applies only if fast load is turned on."
+                  name="FastLoadKeepIdentity">false</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Indicates whether the columns containing null will have null inserted in the destination. If false, columns containing null will have their default values inserted at the destination. Applies only if fast load is turned on."
+                  name="FastLoadKeepNulls">false</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies when commits are issued during data insertion.  A value of 0 specifies that one commit will be issued at the end of data insertion.  Applies only if fast load is turned on."
+                  name="FastLoadMaxInsertCommitSize">2147483647</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\Stage rows\Write staging rows.Connections[OleDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[HealthcareClaims]"
+                  connectionManagerRefId="Package.ConnectionManagers[HealthcareClaims]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+              <inputs>
+                <input
+                  refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input]"
+                  errorOrTruncationOperation="Insert"
+                  errorRowDisposition="FailComponent"
+                  hasSideEffects="true"
+                  name="OLE DB Destination Input">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].Columns[ImportLogId]"
+                      cachedDataType="i4"
+                      cachedName="ImportLogId"
+                      externalMetadataColumnId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[ImportLogId]"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[ImportLogId]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].Columns[PaymentReference_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="PaymentReference_Clean"
+                      externalMetadataColumnId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[PaymentReference]"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentReference_Clean]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].Columns[ClaimNumber_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="ClaimNumber_Clean"
+                      externalMetadataColumnId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[ClaimNumber]"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[ClaimNumber_Clean]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].Columns[PayerCode_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="PayerCode_Clean"
+                      externalMetadataColumnId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[PayerCode]"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PayerCode_Clean]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].Columns[PaymentDate_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="PaymentDate_Clean"
+                      externalMetadataColumnId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[PaymentDate]"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentDate_Clean]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].Columns[PaidAmount_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="PaidAmount_Clean"
+                      externalMetadataColumnId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[PaidAmount]"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaidAmount_Clean]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].Columns[AdjustmentReasonCode_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="AdjustmentReasonCode_Clean"
+                      externalMetadataColumnId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[AdjustmentReasonCode]"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[AdjustmentReasonCode_Clean]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].Columns[AdjustmentAmount_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="AdjustmentAmount_Clean"
+                      externalMetadataColumnId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[AdjustmentAmount]"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[AdjustmentAmount_Clean]" />
+                    <inputColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].Columns[PaymentMethod_Clean]"
+                      cachedDataType="wstr"
+                      cachedLength="50"
+                      cachedName="PaymentMethod_Clean"
+                      externalMetadataColumnId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[PaymentMethod]"
+                      lineageId="Package\Stage rows\Clean values.Outputs[Derived Column Output].Columns[PaymentMethod_Clean]" />
+                  </inputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[StagingRowId]"
+                      dataType="i4"
+                      name="StagingRowId" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[ImportLogId]"
+                      dataType="i4"
+                      name="ImportLogId" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[PaymentReference]"
+                      dataType="wstr"
+                      length="50"
+                      name="PaymentReference" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[ClaimNumber]"
+                      dataType="wstr"
+                      length="50"
+                      name="ClaimNumber" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[PayerCode]"
+                      dataType="wstr"
+                      length="50"
+                      name="PayerCode" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[PaymentDate]"
+                      dataType="wstr"
+                      length="50"
+                      name="PaymentDate" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[PaidAmount]"
+                      dataType="wstr"
+                      length="50"
+                      name="PaidAmount" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[AdjustmentReasonCode]"
+                      dataType="wstr"
+                      length="50"
+                      name="AdjustmentReasonCode" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[AdjustmentAmount]"
+                      dataType="wstr"
+                      length="50"
+                      name="AdjustmentAmount" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[PaymentMethod]"
+                      dataType="wstr"
+                      length="50"
+                      name="PaymentMethod" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[ValidationStatus]"
+                      codePage="1252"
+                      dataType="str"
+                      length="10"
+                      name="ValidationStatus" />
+                    <externalMetadataColumn
+                      refId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input].ExternalColumns[StagedAt]"
+                      dataType="dbTimeStamp2"
+                      name="StagedAt"
+                      scale="3" />
+                  </externalMetadataColumns>
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\Stage rows\Write staging rows.Outputs[OLE DB Destination Error Output]"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="OLE DB Destination Error Output"
+                  synchronousInputId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Stage rows\Write staging rows.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Write staging rows.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\Stage rows\Write staging rows.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\Stage rows\Write staging rows.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="Package\Stage rows.Paths[Complete rows]"
+              endId="Package\Stage rows\Payer exists.Inputs[Lookup Input]"
+              name="Complete rows"
+              startId="Package\Stage rows\Check required fields.Outputs[Complete rows]" />
+            <path
+              refId="Package\Stage rows.Paths[Derived Column Output1]"
+              endId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 1]"
+              name="Derived Column Output"
+              startId="Package\Stage rows\Tag unreadable rows.Outputs[Derived Column Output]" />
+            <path
+              refId="Package\Stage rows.Paths[Derived Column Output2]"
+              endId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 2]"
+              name="Derived Column Output"
+              startId="Package\Stage rows\Tag missing field.Outputs[Derived Column Output]" />
+            <path
+              refId="Package\Stage rows.Paths[Derived Column Output3]"
+              endId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 3]"
+              name="Derived Column Output"
+              startId="Package\Stage rows\Tag UNKNOWN_PAYER.Outputs[Derived Column Output]" />
+            <path
+              refId="Package\Stage rows.Paths[Derived Column Output5]"
+              endId="Package\Stage rows\Write import errors.Inputs[OLE DB Destination Input]"
+              name="Derived Column Output"
+              startId="Package\Stage rows\Add run details.Outputs[Derived Column Output]" />
+            <path
+              refId="Package\Stage rows.Paths[Derived Column Output4]"
+              endId="Package\Stage rows\Collect rejected rows.Inputs[Union All Input 4]"
+              name="Derived Column Output"
+              startId="Package\Stage rows\Tag UNKNOWN_CLAIM.Outputs[Derived Column Output]" />
+            <path
+              refId="Package\Stage rows.Paths[Derived Column Output]"
+              endId="Package\Stage rows\Check required fields.Inputs[Conditional Split Input]"
+              name="Derived Column Output"
+              startId="Package\Stage rows\Clean values.Outputs[Derived Column Output]" />
+            <path
+              refId="Package\Stage rows.Paths[Flat File Source Error Output]"
+              endId="Package\Stage rows\Tag unreadable rows.Inputs[Derived Column Input]"
+              name="Flat File Source Error Output"
+              startId="Package\Stage rows\Read file.Outputs[Flat File Source Error Output]" />
+            <path
+              refId="Package\Stage rows.Paths[Flat File Source Output]"
+              endId="Package\Stage rows\Clean values.Inputs[Derived Column Input]"
+              name="Flat File Source Output"
+              startId="Package\Stage rows\Read file.Outputs[Flat File Source Output]" />
+            <path
+              refId="Package\Stage rows.Paths[Lookup Match Output1]"
+              endId="Package\Stage rows\Write staging rows.Inputs[OLE DB Destination Input]"
+              name="Lookup Match Output"
+              startId="Package\Stage rows\Claim exists.Outputs[Lookup Match Output]" />
+            <path
+              refId="Package\Stage rows.Paths[Lookup Match Output]"
+              endId="Package\Stage rows\Claim exists.Inputs[Lookup Input]"
+              name="Lookup Match Output"
+              startId="Package\Stage rows\Payer exists.Outputs[Lookup Match Output]" />
+            <path
+              refId="Package\Stage rows.Paths[Lookup No Match Output1]"
+              endId="Package\Stage rows\Tag UNKNOWN_CLAIM.Inputs[Derived Column Input]"
+              name="Lookup No Match Output"
+              startId="Package\Stage rows\Claim exists.Outputs[Lookup No Match Output]" />
+            <path
+              refId="Package\Stage rows.Paths[Lookup No Match Output]"
+              endId="Package\Stage rows\Tag UNKNOWN_PAYER.Inputs[Derived Column Input]"
+              name="Lookup No Match Output"
+              startId="Package\Stage rows\Payer exists.Outputs[Lookup No Match Output]" />
+            <path
+              refId="Package\Stage rows.Paths[Missing required field]"
+              endId="Package\Stage rows\Tag missing field.Inputs[Derived Column Input]"
+              name="Missing required field"
+              startId="Package\Stage rows\Check required fields.Outputs[Missing required field]" />
+            <path
+              refId="Package\Stage rows.Paths[Union All Output 1]"
+              endId="Package\Stage rows\Add run details.Inputs[Derived Column Input]"
+              name="Union All Output 1"
+              startId="Package\Stage rows\Collect rejected rows.Outputs[Union All Output 1]" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Start import log"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Logs the run in dbo.ImportLogs, stops if the file was already loaded, and clears staging."
+      DTS:DTSID="{165A64F5-CB25-459C-A424-1570EBA53F12}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Start import log"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{24F77E5C-E862-4546-8699-3BAEE9252B2A}"
+          SQLTask:SqlStatementSource="SET NOCOUNT ON;&#xA;DECLARE @SourceFilePath nvarchar(500) = ?,&#xA;        @ExecutionId uniqueidentifier = TRY_CONVERT(uniqueidentifier, ?),&#xA;        @ForceReload bit = ?,&#xA;        @ImportLogId int,&#xA;        @IsAlreadyLoaded bit;&#xA;EXEC dbo.usp_ImportLog_Start&#xA;     @PackageName     = 'ImportPayments',&#xA;     @SourceFilePath  = @SourceFilePath,&#xA;     @ExecutionId     = @ExecutionId,&#xA;     @ForceReload     = @ForceReload,&#xA;     @ImportLogId     = @ImportLogId OUTPUT,&#xA;     @IsAlreadyLoaded = @IsAlreadyLoaded OUTPUT;&#xA;SELECT @ImportLogId AS ImportLogId, @IsAlreadyLoaded AS IsAlreadyLoaded;"
+          SQLTask:ResultType="ResultSetType_SingleRow" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ResultBinding
+            SQLTask:ResultName="ImportLogId"
+            SQLTask:DtsVariableName="User::ImportLogId" />
+          <SQLTask:ResultBinding
+            SQLTask:ResultName="IsAlreadyLoaded"
+            SQLTask:DtsVariableName="User::IsAlreadyLoaded" />
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="0"
+            SQLTask:DtsVariableName="User::SourceFilePath"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="130"
+            SQLTask:ParameterSize="500" />
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="1"
+            SQLTask:DtsVariableName="System::ExecutionInstanceGUID"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="130"
+            SQLTask:ParameterSize="50" />
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="2"
+            SQLTask:DtsVariableName="User::ForceReload"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="11"
+            SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Validate staged rows"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Set-based validation in T-SQL; marks each staged row Valid, Rejected or Skipped."
+      DTS:DTSID="{B14C21C5-A3AE-4811-A2B7-8FA81C9C9235}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Validate staged rows"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{24F77E5C-E862-4546-8699-3BAEE9252B2A}"
+          SQLTask:SqlStatementSource="EXEC dbo.usp_Import_ValidatePayments @ImportLogId = ?;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+          <SQLTask:ParameterBinding
+            SQLTask:ParameterName="0"
+            SQLTask:DtsVariableName="User::ImportLogId"
+            SQLTask:ParameterDirection="Input"
+            SQLTask:DataType="3"
+            SQLTask:ParameterSize="-1" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[File not loaded before]"
+      DTS:CreationName=""
+      DTS:DTSID="{8E42BB9D-3709-4282-9345-F21491183289}"
+      DTS:EvalOp="3"
+      DTS:Expression="@[User::IsAlreadyLoaded] == FALSE"
+      DTS:From="Package\Start import log"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="File not loaded before"
+      DTS:To="Package\Stage rows" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[{271F17BD-FF12-471F-9CDC-6C217189D93A\}]"
+      DTS:CreationName=""
+      DTS:DTSID="{271F17BD-FF12-471F-9CDC-6C217189D93A}"
+      DTS:From="Package\Validate staged rows"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="{271F17BD-FF12-471F-9CDC-6C217189D93A}"
+      DTS:To="Package\Load valid rows" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[{3177AD54-F393-4F87-9D3C-9FA9F72E5EDE\}]"
+      DTS:CreationName=""
+      DTS:DTSID="{3177AD54-F393-4F87-9D3C-9FA9F72E5EDE}"
+      DTS:From="Package\Stage rows"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="{3177AD54-F393-4F87-9D3C-9FA9F72E5EDE}"
+      DTS:To="Package\Validate staged rows" />
+  </DTS:PrecedenceConstraints>
+  <DTS:EventHandlers>
+    <DTS:EventHandler
+      DTS:refId="Package.EventHandlers[OnError]"
+      DTS:CreationName="OnError"
+      DTS:DTSID="{37615B66-A697-49FB-B91C-1F1CA17275E3}"
+      DTS:EventID="11"
+      DTS:EventName="OnError"
+      DTS:LocaleID="-1">
+      <DTS:Variables>
+        <DTS:Variable
+          DTS:CreationName=""
+          DTS:Description="The propagate property of the event"
+          DTS:DTSID="{0D9BC8BF-474E-4327-B505-C3F20902BD8A}"
+          DTS:IncludeInDebugDump="6789"
+          DTS:Namespace="System"
+          DTS:ObjectName="Propagate">
+          <DTS:VariableValue
+            DTS:DataType="11">-1</DTS:VariableValue>
+        </DTS:Variable>
+      </DTS:Variables>
+      <DTS:Executables>
+        <DTS:Executable
+          DTS:refId="Package.EventHandlers[OnError]\Mark import run failed"
+          DTS:CreationName="Microsoft.ExecuteSQLTask"
+          DTS:Description="Records the first error message in dbo.ImportLogs."
+          DTS:DTSID="{43E7551D-67E3-45B9-B0D0-FF703777741D}"
+          DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Mark import run failed">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <SQLTask:SqlTaskData
+              SQLTask:Connection="{24F77E5C-E862-4546-8699-3BAEE9252B2A}"
+              SQLTask:SqlStatementSource="DECLARE @ImportLogId int = ?, @ErrorMessage nvarchar(2000) = ?;&#xA;IF @ImportLogId &gt; 0&#xA;    EXEC dbo.usp_ImportLog_Fail @ImportLogId = @ImportLogId, @ErrorMessage = @ErrorMessage;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+              <SQLTask:ParameterBinding
+                SQLTask:ParameterName="0"
+                SQLTask:DtsVariableName="User::ImportLogId"
+                SQLTask:ParameterDirection="Input"
+                SQLTask:DataType="3"
+                SQLTask:ParameterSize="-1" />
+              <SQLTask:ParameterBinding
+                SQLTask:ParameterName="1"
+                SQLTask:DtsVariableName="System::ErrorDescription"
+                SQLTask:ParameterDirection="Input"
+                SQLTask:DataType="130"
+                SQLTask:ParameterSize="2000" />
+            </SQLTask:SqlTaskData>
+          </DTS:ObjectData>
+        </DTS:Executable>
+      </DTS:Executables>
+    </DTS:EventHandler>
+  </DTS:EventHandlers>
+</DTS:Executable>

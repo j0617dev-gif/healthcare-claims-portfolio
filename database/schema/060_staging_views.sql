@@ -27,9 +27,13 @@ SELECT s.StagingRowId,
        TRY_CONVERT(smallint, t.LineNumber)                         AS LineNumberValue,
        TRY_CONVERT(smallint, t.Units)                              AS UnitsValue,
        TRY_CONVERT(decimal(12,2), t.ChargeAmount)                  AS ChargeAmountValue,
-       CONCAT_WS(N'|', t.ClaimNumber, t.PatientMRN, t.ProviderNPI, t.PayerCode, t.ServiceFromDate,
-                 t.ServiceToDate, t.SubmittedDate, t.LineNumber, t.ProcedureCode, t.Modifier,
-                 t.DiagnosisCode, t.Units, t.ChargeAmount)         AS RawData
+       -- RawData keeps one position per column ("a||c"), so an empty field stays visible.
+       -- CONCAT_WS skips NULL arguments, hence the ISNULL around each value.
+       CONCAT_WS(N'|', ISNULL(t.ClaimNumber, N''), ISNULL(t.PatientMRN, N''), ISNULL(t.ProviderNPI, N''),
+                 ISNULL(t.PayerCode, N''), ISNULL(t.ServiceFromDate, N''), ISNULL(t.ServiceToDate, N''),
+                 ISNULL(t.SubmittedDate, N''), ISNULL(t.LineNumber, N''), ISNULL(t.ProcedureCode, N''),
+                 ISNULL(t.Modifier, N''), ISNULL(t.DiagnosisCode, N''), ISNULL(t.Units, N''),
+                 ISNULL(t.ChargeAmount, N''))                      AS RawData
 FROM stg.ClaimLines AS s
 CROSS APPLY (SELECT
     NULLIF(LTRIM(RTRIM(s.ClaimNumber)), N'')     AS ClaimNumber,
@@ -59,8 +63,9 @@ SELECT s.StagingRowId,
        TRY_CONVERT(decimal(12,2), t.AdjustmentAmount)  AS AdjustmentAmountValue,
        CASE UPPER(t.PaymentMethod) WHEN 'EFT' THEN 'EFT' WHEN 'CHECK' THEN 'Check'
                                    WHEN 'CARD' THEN 'Card' WHEN 'CASH' THEN 'Cash' END AS PaymentMethodValue,
-       CONCAT_WS(N'|', t.PaymentReference, t.ClaimNumber, t.PayerCode, t.PaymentDate, t.PaidAmount,
-                 t.AdjustmentReasonCode, t.AdjustmentAmount, t.PaymentMethod) AS RawData
+       CONCAT_WS(N'|', ISNULL(t.PaymentReference, N''), ISNULL(t.ClaimNumber, N''), ISNULL(t.PayerCode, N''),
+                 ISNULL(t.PaymentDate, N''), ISNULL(t.PaidAmount, N''), ISNULL(t.AdjustmentReasonCode, N''),
+                 ISNULL(t.AdjustmentAmount, N''), ISNULL(t.PaymentMethod, N'')) AS RawData
 FROM stg.PaymentLines AS s
 CROSS APPLY (SELECT
     NULLIF(LTRIM(RTRIM(s.PaymentReference)), N'')     AS PaymentReference,
